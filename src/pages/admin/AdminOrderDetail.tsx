@@ -73,6 +73,9 @@ export default function AdminOrderDetail() {
   }
 
   async function setStatus(status: OrderStatus, customerNote: string | null) {
+    if (status === 'quote_sent' && order?.quote_total == null) {
+      throw new Error('Fill in the quote above and tap “Send quote”. That moves the order to Quote Sent.');
+    }
     const { error: e1 } = await supabase.from('orders').update({ status }).eq('id', id);
     if (e1) throw e1;
     const { error: e2 } = await supabase.from('order_status_history').insert({ order_id: id, status, note: customerNote?.trim() || null });
@@ -210,7 +213,11 @@ export default function AdminOrderDetail() {
           {/* Status updater */}
           <Panel>
             <h2 className="mb-4 text-xl font-bold">Update status</h2>
-            {next && order.status !== 'cancelled' && (
+            {next === 'quote_sent' && order.quote_total === null ? (
+              <p className="mb-4 rounded-xl bg-paper px-4 py-3 text-[0.95rem] text-ink-600">
+                Next step: fill in the quote above and tap <strong>Send quote</strong>. The customer can then approve it.
+              </p>
+            ) : next && order.status !== 'cancelled' && (
               <Button
                 className="mb-4 w-full"
                 size="lg"

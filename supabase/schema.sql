@@ -206,6 +206,12 @@ begin
     new.quote_total := null;
   end if;
 
+  -- A quote must have prices before the customer is asked to approve it.
+  if new.status = 'quote_sent' and new.quote_total is null
+     and (tg_op = 'INSERT' or old.status is distinct from 'quote_sent') then
+    raise exception 'Add the quote prices before moving the order to Quote Sent';
+  end if;
+
   new.updated_at := now();
   return new;
 end;
