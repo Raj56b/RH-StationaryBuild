@@ -89,7 +89,8 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
   const addons = child.stationery_addons?.items ?? [];
   return (
     <Panel>
-      <div className="grid gap-6 sm:grid-cols-[1fr_150px]">
+      <div className="@container">
+        <div className="grid gap-6 @md:grid-cols-[1fr_140px]">
         <div className="min-w-0">
           <h2 className="text-xl font-bold">{child.child_name}</h2>
           <dl className="mt-2">
@@ -108,7 +109,7 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
             <Detail label="Subject line">{child.label_subject_mode === 'preprint' ? 'Printed' : 'Left blank'}</Detail>
           </dl>
         </div>
-        <div className="mx-auto w-[150px]">
+        <div className="mx-auto w-[140px] @md:mx-0">
           <CoverPreview
             design={child.cover_design}
             childName={child.child_name}
@@ -120,6 +121,7 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
             plastic={child.plastic_type}
             coverNotes={child.cover_notes ?? ''}
           />
+        </div>
         </div>
       </div>
 

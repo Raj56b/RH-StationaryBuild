@@ -16,6 +16,9 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
   return <Badge tone={statusTone(status)}>{STATUS_LABEL[status]}</Badge>;
 }
 
+/** Written by the orders_after_insert trigger; the stage hint already says this. */
+const AUTO_RECEIVED_NOTE = 'We have your list and will send a quote soon.';
+
 /** Eight-stage vertical progress line with timestamps and customer-visible notes. */
 export function StatusTimeline({ status, history, slot }: Props) {
   const cancelled = status === 'cancelled';
@@ -32,7 +35,7 @@ export function StatusTimeline({ status, history, slot }: Props) {
         const done = i < lastActive || (i === lastActive && (stage.id === 'delivered' || cancelled));
         const current = !cancelled && i === lastActive && stage.id !== 'delivered';
         const entry = latestFor(stage.id);
-        const notes = history.filter((h) => h.status === stage.id && h.note);
+        const notes = history.filter((h) => h.status === stage.id && h.note && h.note !== AUTO_RECEIVED_NOTE);
         const isLast = i === STAGES.length - 1 && !cancelled;
         return (
           <li key={stage.id} className="relative flex gap-4 pb-6 last:pb-0">

@@ -344,7 +344,7 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
 /** Label/value row used in summaries. */
 export function Detail({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-1.5 text-[0.95rem] sm:grid-cols-[9rem_1fr]">
+    <div className="grid grid-cols-[7rem_1fr] gap-3 py-1.5 text-[0.95rem]">
       <dt className="text-ink-400">{label}</dt>
       <dd className="min-w-0 break-words text-ink-800">{children}</dd>
     </div>
