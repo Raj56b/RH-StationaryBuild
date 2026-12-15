@@ -15,7 +15,11 @@ interface Props {
 
 function Thumb({ file, onRemove }: { file: File; onRemove: () => void }) {
   const url = useMemo(() => (isPdf(file) ? null : URL.createObjectURL(file)), [file]);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+  useEffect(() => {
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [url]);
   return (
     <li className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-paper ring-1 ring-ink-100">
       {url ? (
