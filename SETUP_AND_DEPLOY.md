@@ -139,23 +139,29 @@ Once this is set up, the site sends these messages by itself:
 
 | When | Who is told | How |
 | --- | --- | --- |
-| A customer places an order | Customer, and you | Email to the customer; email + WhatsApp to you |
+| A customer places an order | Customer, and you | Email to the customer; email + Telegram (or WhatsApp) to you |
 | You send or revise a quote | Customer | Email with the full quote and an **Approve** button |
-| The customer approves, asks for changes or uploads a slip | You | Email + WhatsApp |
+| The customer approves, asks for changes or uploads a slip | You | Email + Telegram (or WhatsApp) |
 | The order goes out for delivery, is delivered or cancelled | Customer | Email |
 
 WhatsApp messages **to customers** stay one tap: after **Send quote**, a green **Send quote on WhatsApp** button appears with the message ready. Fully automatic WhatsApp to customers needs Meta's paid WhatsApp Business API.
 
-Emails go out from your Gmail account (free, up to about 500 a day). Your own WhatsApp alerts use [CallMeBot](https://www.callmebot.com/), a free service that can only message your own number.
+Emails go out from your Gmail account (free, up to about 500 a day). Instant alerts to you go to **Telegram** (free bot) and/or **WhatsApp** through [CallMeBot](https://www.callmebot.com/), a free service that can only message your own number. Set up either or both.
 
 ### a. Get a Gmail app password
 
 1. Your Google account needs 2-Step Verification turned on.
 2. Open <https://myaccount.google.com/apppasswords>, create one named `BookReady`, and copy the 16-letter password.
 
-### b. Get a CallMeBot key for WhatsApp alerts
+### b. Set up instant alerts to your phone
 
-Open the WhatsApp page on [callmebot.com](https://www.callmebot.com/blog/free-api-whatsapp-messages/) and follow its steps: save their number in your phone and send them the activation message from **your** WhatsApp. They reply with your `apikey`.
+**Telegram (recommended, always available):**
+
+1. Install Telegram and open a chat with **@BotFather**. Send `/newbot`, pick a name (e.g. `BookReady alerts`) and a username ending in `bot`. BotFather replies with a **token** like `123456:ABC...`.
+2. Open a chat with your new bot and send it any message, e.g. `hi`.
+3. In a browser, open `https://api.telegram.org/bot<TOKEN>/getUpdates` (put your token after `bot`). Find `"chat":{"id":` and copy the number after it. That's your **chat ID**.
+
+**WhatsApp via CallMeBot (when they have space):** open the WhatsApp page on [callmebot.com](https://www.callmebot.com/blog/free-api-whatsapp-messages/) and follow its steps: save their number and send the activation message from **your** WhatsApp. They reply with your `apikey`. If it says the bot is full, use Telegram for now and add this later.
 
 ### c. Deploy the function
 
@@ -172,21 +178,28 @@ Supabase → **Edge Functions** → **Secrets**. Add:
 | `GMAIL_USER` | your Gmail address, e.g. `rajeewa56b@gmail.com` |
 | `GMAIL_APP_PASSWORD` | the app password from step a |
 | `ADMIN_EMAIL` | where your alerts go (can be the same Gmail) |
+| `TELEGRAM_BOT_TOKEN` | the token from BotFather |
+| `TELEGRAM_CHAT_ID` | your chat ID from step b |
 | `CALLMEBOT_PHONE` | your WhatsApp number with country code, e.g. `94777280210` |
 | `CALLMEBOT_APIKEY` | the key from step b |
 | `WEBHOOK_SECRET` | any long random text you make up, e.g. 30 letters and numbers |
 | `SITE_URL` | `https://<user>.github.io/<repo>/` |
 
-Leave out the two `CALLMEBOT_` secrets if you only want email.
+Leave out the `TELEGRAM_` or `CALLMEBOT_` secrets you don't use. A secret added later is picked up within a minute or so, without redeploying.
 
 ### e. Connect it to orders
 
-Supabase → **Database** → **Webhooks** (or **Integrations → Database Webhooks**) → **Create a new hook**:
+The database calls the function whenever an order changes. It needs two values, stored privately in Supabase Vault.
 
-- **Name:** `notify-orders`
-- **Table:** `orders`, **Events:** Insert and Update
-- **Type:** Supabase Edge Functions, function `notify`, method `POST`, timeout `10000` ms
-- **HTTP headers:** add `x-webhook-secret` with the same value as your `WEBHOOK_SECRET`
+1. Make sure you have run the latest [`supabase/schema.sql`](supabase/schema.sql) (it adds the trigger).
+2. In the **SQL Editor**, run this once, using your project ref and the same text as your `WEBHOOK_SECRET`:
+
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify', 'notify_url');
+   select vault.create_secret('<your WEBHOOK_SECRET>', 'notify_secret');
+   ```
+
+   To change one later: `select vault.update_secret((select id from vault.secrets where name = 'notify_secret'), '<new value>');`
 
 Test it by placing an order. You should get the alerts within a few seconds. If nothing arrives, open **Edge Functions → notify → Logs**; each order shows what was sent or why it failed.
 
@@ -201,7 +214,7 @@ Test it by placing an order. You should get the alerts within a few seconds. If 
 5. Move the order along with **Move to …**. Add a note if the customer should see one.
 6. Press **Print labels** for a ready-to-print A4 sheet of name stickers.
 7. For bank transfers, check the uploaded slip and press **Mark as paid**.
-8. At handover, open the order on your phone. Under **Proof of delivery**, tap **Take photo** to photograph the signed delivery note (or the package with whoever took it), and fill in **Received by**. Then move the order to **Delivered**.
+8. At handover, open the order on your phone. Under **Proof of delivery**, type who is receiving it in **Received by**, tap **Get signature** and let them sign on the screen with a finger, then **Save signature**. Add a photo with **Take photo** if you like. Then move the order to **Delivered**.
 
 ## Troubleshooting
 

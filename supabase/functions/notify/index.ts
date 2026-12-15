@@ -1,6 +1,6 @@
 // Supabase Edge Function: "notify"
 // Called by a Database Webhook on public.orders (INSERT + UPDATE).
-// Emails the customer about their order, and alerts the business by email + WhatsApp (CallMeBot).
+// Emails the customer about their order, and alerts the business by email plus Telegram and/or WhatsApp (CallMeBot).
 // Setup steps: SETUP_AND_DEPLOY.md, section "Email and WhatsApp notifications".
 
 import nodemailer from 'npm:nodemailer@6.9.16';
@@ -15,6 +15,8 @@ const GMAIL_APP_PASSWORD = env('GMAIL_APP_PASSWORD').replace(/\s+/g, '');
 const ADMIN_EMAIL = env('ADMIN_EMAIL', GMAIL_USER);
 const CALLMEBOT_PHONE = env('CALLMEBOT_PHONE');
 const CALLMEBOT_APIKEY = env('CALLMEBOT_APIKEY');
+const TELEGRAM_BOT_TOKEN = env('TELEGRAM_BOT_TOKEN');
+const TELEGRAM_CHAT_ID = env('TELEGRAM_CHAT_ID');
 const WEBHOOK_SECRET = env('WEBHOOK_SECRET');
 
 type Row = Record<string, any>;
@@ -26,6 +28,16 @@ const mailer =
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** HTML fragment to plain text for chat messages. */
+const plain = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
 
 const money = (n: unknown) =>
   n === null || n === undefined ? '-' : `${CURRENCY} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -91,8 +103,20 @@ async function alertAdmin(o: Row, title: string, detail: string) {
         .then(() => 'emailed admin'),
     );
   }
+  const text = `${title}: ${o.order_code}\n${who}\n${plain(detail)}\n${adminLink(o)}`;
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+    jobs.push(
+      fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text, link_preview_options: { is_disabled: true } }),
+      }).then(async (r) => {
+        if (!r.ok) throw new Error(`Telegram ${r.status}: ${(await r.text()).slice(0, 200)}`);
+        return 'Telegram to admin';
+      }),
+    );
+  }
   if (CALLMEBOT_PHONE && CALLMEBOT_APIKEY) {
-    const text = `${title}: ${o.order_code}\n${who}\n${detail.replace(/<[^>]+>/g, '')}\n${adminLink(o)}`;
     const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(CALLMEBOT_PHONE)}&apikey=${encodeURIComponent(CALLMEBOT_APIKEY)}&text=${encodeURIComponent(text)}`;
     jobs.push(
       fetch(url).then(async (r) => {

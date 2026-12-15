@@ -502,6 +502,54 @@ create policy "order-uploads: admin delete" on storage.objects
   for delete to authenticated using (bucket_id = 'order-uploads' and public.is_admin());
 
 -- ─────────────────────────────────────────────────────────────────────
--- 7. Make yourself an admin (run once, after signing up on the site):
+-- 7. NOTIFICATIONS: every order change is sent to the "notify" Edge Function,
+--    which decides who to email / message. Inactive until the two Vault
+--    secrets exist (SETUP_AND_DEPLOY.md, section 7e). Never blocks an order.
+-- ─────────────────────────────────────────────────────────────────────
+
+create extension if not exists pg_net;
+
+create or replace function public.orders_notify()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_url    text;
+  v_secret text;
+begin
+  begin
+    select decrypted_secret into v_url from vault.decrypted_secrets where name = 'notify_url';
+    select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'notify_secret';
+    if v_url is not null and v_secret is not null then
+      perform net.http_post(
+        url := v_url,
+        body := jsonb_build_object(
+          'type', tg_op,
+          'table', tg_table_name,
+          'record', to_jsonb(new),
+          'old_record', case when tg_op = 'UPDATE' then to_jsonb(old) end
+        ),
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', v_secret),
+        timeout_milliseconds := 10000
+      );
+    end if;
+  exception when others then
+    raise warning 'orders_notify skipped: %', sqlerrm;
+  end;
+  return new;
+end;
+$;
+
+revoke all on function public.orders_notify() from public;
+
+drop trigger if exists orders_notify on public.orders;
+create trigger orders_notify
+  after insert or update on public.orders
+  for each row execute function public.orders_notify();
+
+-- ─────────────────────────────────────────────────────────────────────
+-- 8. Make yourself an admin (run once, after signing up on the site):
 --    update public.profiles set role = 'admin' where email = 'you@example.com';
 -- ─────────────────────────────────────────────────────────────────────
