@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+// Accept the project URL even if it was pasted with a path (e.g. the Data API URL ending in /rest/v1/).
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+const url = rawUrl ? rawUrl.replace(/\/(rest|auth)\/v1\/?.*$/i, '').replace(/\/+$/, '') : undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 /** False when `.env` is missing — the UI renders in preview mode instead of crashing. */
