@@ -1,7 +1,7 @@
 import { ArrowRight, BadgeCheck, MessageCircle, Printer, Send } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DeliveryProofPanel } from '../../components/DeliveryProof';
+import { AdminDeliveryPanel } from '../../components/DeliveryProof';
 import { ChildPanel, DeliveryPanel } from '../../components/OrderReference';
 import { StatusBadge, StatusTimeline } from '../../components/StatusTimeline';
 import { Alert, Badge, Button, ButtonLink, Input, Panel, Select, Spinner, Textarea } from '../../components/ui';
@@ -46,6 +46,7 @@ export default function AdminOrderDetail() {
         const paths = o.order_children.flatMap((c) => c.uploaded_files.map((f) => f.path));
         if (o.payment_slip_url) paths.push(o.payment_slip_url);
         for (const f of o.delivery_proof ?? []) paths.push(f.path);
+        if (o.delivery_signature) paths.push(o.delivery_signature);
         setUrls(await signedUrls(paths));
       }
     } catch (e) {
@@ -320,7 +321,7 @@ export default function AdminOrderDetail() {
           </Panel>
 
           {(['out_for_delivery', 'delivered'].includes(order.status) || order.delivery_proof?.length > 0) && (
-            <DeliveryProofPanel key={order.updated_at} order={order} urls={urls} admin onChanged={load} />
+            <AdminDeliveryPanel key={order.updated_at} order={order} urls={urls} onChanged={load} />
           )}
 
           {order.order_children.map((c) => (

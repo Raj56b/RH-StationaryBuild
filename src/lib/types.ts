@@ -114,9 +114,14 @@ export interface Order {
   quote_total: number | null;
   quote_notes: string | null;
   change_request: string | null;
-  /** Photos of the signed delivery note or handover, added by the admin. */
+  /** Optional photos of the handover, added by the admin. */
   delivery_proof: UploadedFile[];
   received_by: string | null;
+  /** Storage path of the signature the customer drew on their own phone. */
+  delivery_signature: string | null;
+  /** Set only by the customer's own confirmation; null means not confirmed by the customer. */
+  delivery_confirmed_at: string | null;
+  delivery_confirmed_via: 'signature' | 'code' | null;
   needed_by_date: string | null;
   created_at: string;
   updated_at: string;

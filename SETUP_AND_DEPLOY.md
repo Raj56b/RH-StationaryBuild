@@ -214,7 +214,12 @@ Test it by placing an order. You should get the alerts within a few seconds. If 
 5. Move the order along with **Move to …**. Add a note if the customer should see one.
 6. Press **Print labels** for a ready-to-print A4 sheet of name stickers.
 7. For bank transfers, check the uploaded slip and press **Mark as paid**.
-8. At handover, open the order on your phone. Under **Proof of delivery**, type who is receiving it in **Received by**, tap **Get signature** and let them sign on the screen with a finger, then **Save signature**. Add a photo with **Take photo** if you like. Then move the order to **Delivered**.
+8. At handover, the **customer** confirms delivery, not you:
+   - When the order is **Out for Delivery**, the customer's order page shows **Got your books?** They sign there with a finger, on their own phone, and tap **Confirm I received my order**. The order moves to **Delivered** by itself, and you get an email and Telegram alert.
+   - If they can't sign on their phone, they read out the 4-digit **delivery code** from their order page. Enter it under **Proof of delivery** and press **Confirm with code**. After 5 wrong codes it locks, and the customer has to sign instead.
+   - Nobody can write a confirmation for the customer, admins included. The database refuses it, and their signature file can't be deleted.
+   - If nobody can confirm (for example a neighbour takes the parcel), move the order to **Delivered** yourself and fill in **Received by**. It shows as **Marked delivered by BookReady**, so you can always tell it apart from a customer confirmation.
+   - **Take photo** adds an optional picture of the package at the door.
 
 ## Troubleshooting
 

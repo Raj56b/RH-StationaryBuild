@@ -58,6 +58,10 @@ create table if not exists public.orders (
   change_request       text,
   delivery_proof       jsonb not null default '[]'::jsonb,
   received_by          text,
+  -- Set only by the customer's own confirmation (5d, 5f); see the guard in 3c.
+  delivery_signature   text,
+  delivery_confirmed_at  timestamptz,
+  delivery_confirmed_via text check (delivery_confirmed_via in ('signature', 'code')),
   needed_by_date       date,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
@@ -66,8 +70,20 @@ create table if not exists public.orders (
 alter table public.orders add column if not exists change_request text;
 alter table public.orders add column if not exists delivery_proof jsonb not null default '[]'::jsonb;
 alter table public.orders add column if not exists received_by text;
+alter table public.orders add column if not exists delivery_signature text;
+alter table public.orders add column if not exists delivery_confirmed_at timestamptz;
+alter table public.orders add column if not exists delivery_confirmed_via text check (delivery_confirmed_via in ('signature', 'code'));
 create index if not exists orders_user_idx on public.orders (user_id);
 create index if not exists orders_status_idx on public.orders (status);
+
+-- One-time delivery code per order. Only the customer can read it (through 5e);
+-- admins can only check a code the customer reads out (5f). No policies on purpose.
+create table if not exists public.order_delivery_codes (
+  order_id         uuid primary key references public.orders (id) on delete cascade,
+  code             text not null,
+  failed_attempts  int not null default 0,
+  created_at       timestamptz not null default now()
+);
 
 create table if not exists public.order_children (
   id                  uuid primary key default gen_random_uuid(),
@@ -206,6 +222,21 @@ begin
     new.received_by         := null;
   end if;
 
+  -- Delivery confirmation is the customer's word, so nobody can write it directly,
+  -- admins included. Only the two confirm functions switch this guard off.
+  if coalesce(current_setting('app.confirming_delivery', true), '') <> 'on' then
+    if tg_op = 'INSERT' then
+      new.delivery_signature     := null;
+      new.delivery_confirmed_at  := null;
+      new.delivery_confirmed_via := null;
+    elsif new.delivery_signature is distinct from old.delivery_signature
+       or new.delivery_confirmed_at is distinct from old.delivery_confirmed_at
+       or new.delivery_confirmed_via is distinct from old.delivery_confirmed_via
+       or (old.delivery_confirmed_at is not null and new.received_by is distinct from old.received_by) then
+      raise exception 'Only the customer can confirm a delivery';
+    end if;
+  end if;
+
   if new.quote_items_cost is not null or new.quote_covering_cost is not null or new.quote_delivery_cost is not null then
     new.quote_total := coalesce(new.quote_items_cost, 0) + coalesce(new.quote_covering_cost, 0) + coalesce(new.quote_delivery_cost, 0);
   else
@@ -262,6 +293,9 @@ revoke all on
   from anon;
 -- order_code's default calls nextval() as the signed-in customer.
 grant usage, select on sequence public.order_code_seq to authenticated;
+-- Delivery codes: no direct access for anyone; only the functions in 5e and 5f.
+revoke all on public.order_delivery_codes from anon, authenticated;
+alter table public.order_delivery_codes enable row level security;
 
 alter table public.profiles             enable row level security;
 alter table public.saved_children       enable row level security;
@@ -465,6 +499,128 @@ $$;
 revoke all on function public.customer_attach_payment_slip(uuid, text) from public;
 grant execute on function public.customer_attach_payment_slip(uuid, text) to authenticated;
 
+-- 5d. Customer confirms delivery by signing on their own phone, signed in to their own account.
+--     The signature was uploaded to their folder first: {uid}/{order id}/delivery/...
+create or replace function public.customer_confirm_delivery(p_order_id uuid, p_signature_path text, p_received_by text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders;
+  v_name  text;
+begin
+  select * into v_order from public.orders where id = p_order_id and user_id = auth.uid() for update;
+  if not found then
+    raise exception 'Order not found';
+  end if;
+  if v_order.status <> 'out_for_delivery' then
+    raise exception 'You can confirm once your order is out for delivery';
+  end if;
+  if split_part(coalesce(p_signature_path, ''), '/', 1) <> auth.uid()::text
+     or split_part(p_signature_path, '/', 2) <> p_order_id::text then
+    raise exception 'Invalid signature file';
+  end if;
+
+  v_name := coalesce(nullif(trim(p_received_by), ''), nullif(trim(v_order.delivery_details ->> 'full_name'), ''), 'the customer');
+
+  perform set_config('app.confirming_delivery', 'on', true);
+  update public.orders
+  set status = 'delivered',
+      received_by = v_name,
+      delivery_signature = p_signature_path,
+      delivery_confirmed_at = now(),
+      delivery_confirmed_via = 'signature'
+  where id = p_order_id;
+  perform set_config('app.confirming_delivery', 'off', true);
+
+  insert into public.order_status_history (order_id, status, note)
+  values (p_order_id, 'delivered', 'Received by ' || v_name || '. Confirmed with a signature from the customer''s account.');
+end;
+$$;
+
+revoke all on function public.customer_confirm_delivery(uuid, text, text) from public;
+grant execute on function public.customer_confirm_delivery(uuid, text, text) to authenticated;
+
+-- 5e. Customer reads their delivery code (created the first time they look).
+create or replace function public.customer_delivery_code(p_order_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_code text;
+begin
+  if not exists (select 1 from public.orders where id = p_order_id and user_id = auth.uid() and status = 'out_for_delivery') then
+    return null;
+  end if;
+  insert into public.order_delivery_codes (order_id, code)
+  values (p_order_id, lpad(((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 7))::bit(28)::int) % 10000)::text, 4, '0'))
+  on conflict (order_id) do nothing;
+  select code into v_code from public.order_delivery_codes where order_id = p_order_id;
+  return v_code;
+end;
+$$;
+
+revoke all on function public.customer_delivery_code(uuid) from public;
+grant execute on function public.customer_delivery_code(uuid) to authenticated;
+
+-- 5f. Admin enters the code the customer reads out. Five wrong tries locks it.
+create or replace function public.admin_confirm_delivery_code(p_order_id uuid, p_code text, p_received_by text default null)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders;
+  v_row   public.order_delivery_codes;
+  v_name  text;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can do this';
+  end if;
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'Order not found';
+  end if;
+  if v_order.status <> 'out_for_delivery' then
+    raise exception 'Move the order to Out for Delivery first';
+  end if;
+  select * into v_row from public.order_delivery_codes where order_id = p_order_id for update;
+  if not found then
+    raise exception 'The customer has not opened their delivery code yet. Ask them to open the order on their phone.';
+  end if;
+  if v_row.failed_attempts >= 5 then
+    return json_build_object('ok', false, 'attempts_left', 0);
+  end if;
+  if v_row.code <> regexp_replace(coalesce(p_code, ''), '\D', '', 'g') then
+    update public.order_delivery_codes set failed_attempts = failed_attempts + 1 where order_id = p_order_id;
+    return json_build_object('ok', false, 'attempts_left', 4 - v_row.failed_attempts);
+  end if;
+
+  v_name := coalesce(nullif(trim(p_received_by), ''), nullif(trim(v_order.delivery_details ->> 'full_name'), ''), 'the customer');
+
+  perform set_config('app.confirming_delivery', 'on', true);
+  update public.orders
+  set status = 'delivered',
+      received_by = v_name,
+      delivery_confirmed_at = now(),
+      delivery_confirmed_via = 'code'
+  where id = p_order_id;
+  perform set_config('app.confirming_delivery', 'off', true);
+
+  insert into public.order_status_history (order_id, status, note)
+  values (p_order_id, 'delivered', 'Received by ' || v_name || '. Confirmed with the customer''s delivery code.');
+  return json_build_object('ok', true, 'attempts_left', 5 - v_row.failed_attempts);
+end;
+$$;
+
+revoke all on function public.admin_confirm_delivery_code(uuid, text, text) from public;
+grant execute on function public.admin_confirm_delivery_code(uuid, text, text) to authenticated;
+
 -- ─────────────────────────────────────────────────────────────────────
 -- 6. STORAGE: private bucket "order-uploads", files under {auth.uid()}/...
 -- ─────────────────────────────────────────────────────────────────────
@@ -497,9 +653,13 @@ create policy "order-uploads: read own or admin" on storage.objects
     and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
   );
 
+-- A customer's delivery signature can't be deleted, so it stays as their proof.
 drop policy if exists "order-uploads: admin delete" on storage.objects;
 create policy "order-uploads: admin delete" on storage.objects
-  for delete to authenticated using (bucket_id = 'order-uploads' and public.is_admin());
+  for delete to authenticated using (
+    bucket_id = 'order-uploads' and public.is_admin()
+    and not exists (select 1 from public.orders o where o.delivery_signature = storage.objects.name)
+  );
 
 -- ─────────────────────────────────────────────────────────────────────
 -- 7. NOTIFICATIONS: every order change is sent to the "notify" Edge Function,

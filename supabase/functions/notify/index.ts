@@ -1,5 +1,5 @@
 // Supabase Edge Function: "notify"
-// Called by a Database Webhook on public.orders (INSERT + UPDATE).
+// Called by the orders_notify trigger in schema.sql (pg_net) on every insert and update of public.orders.
 // Emails the customer about their order, and alerts the business by email plus Telegram and/or WhatsApp (CallMeBot).
 // Setup steps: SETUP_AND_DEPLOY.md, section "Email and WhatsApp notifications".
 
@@ -196,12 +196,29 @@ function messagesFor(type: string, o: Row, old: Row | null): Promise<string>[] {
 
   if (statusChanged && o.status === 'out_for_delivery') {
     jobs.push(
-      emailCustomer(o, `${o.order_code} is out for delivery`, 'Your books are on the way', `<p>Order <strong>${esc(o.order_code)}</strong> is out for delivery. Please keep your phone close so our rider can reach you.</p>`),
+      emailCustomer(o, `${o.order_code} is out for delivery`, 'Your books are on the way', `<p>Order <strong>${esc(o.order_code)}</strong> is out for delivery. Please keep your phone close so our rider can reach you.</p><p>When the books are in your hands, open your order and tap <strong>Confirm I received my order</strong>. It takes a few seconds and is your receipt.</p>`),
     );
   }
   if (statusChanged && o.status === 'delivered') {
+    const confirmedNote = o.delivery_confirmed_at
+      ? `<p>Received by ${esc(o.received_by ?? 'you')}, confirmed ${o.delivery_confirmed_via === 'code' ? 'with your delivery code' : 'with your signature'}. You can see the record on your order page.</p>`
+      : '';
     jobs.push(
-      emailCustomer(o, `${o.order_code} has been delivered`, 'Delivered. Have a great school year!', `<p>Order <strong>${esc(o.order_code)}</strong> has been delivered. Thank you for choosing ${esc(BUSINESS)}.</p>`),
+      emailCustomer(
+        o,
+        `${o.order_code} has been delivered`,
+        'Delivered. Have a great school year!',
+        `<p>Order <strong>${esc(o.order_code)}</strong> has been delivered. Thank you for choosing ${esc(BUSINESS)}.</p>${confirmedNote}`,
+      ),
+    );
+  }
+  if (o.delivery_confirmed_at && !old?.delivery_confirmed_at) {
+    jobs.push(
+      alertAdmin(
+        o,
+        'Delivery confirmed',
+        `Received by ${esc(o.received_by ?? 'the customer')}, ${o.delivery_confirmed_via === 'code' ? 'confirmed with their delivery code' : 'signed on their own phone'}.`,
+      ),
     );
   }
   if (statusChanged && o.status === 'cancelled') {

@@ -1,7 +1,7 @@
 import { CheckCircle2, MessageCircle, MessageSquareWarning, Receipt, RotateCcw, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { DeliveryProofPanel } from '../components/DeliveryProof';
+import { CustomerDeliveryConfirm, DeliveryRecordPanel } from '../components/DeliveryProof';
 import { ChildPanel, DeliveryPanel } from '../components/OrderReference';
 import { StatusBadge, StatusTimeline } from '../components/StatusTimeline';
 import { Alert, Badge, Button, ButtonLink, Panel, Spinner, Textarea } from '../components/ui';
@@ -61,6 +61,7 @@ export default function OrderDetail() {
         const paths = o.order_children.flatMap((c) => c.uploaded_files.map((f) => f.path));
         if (o.payment_slip_url) paths.push(o.payment_slip_url);
         for (const f of o.delivery_proof ?? []) paths.push(f.path);
+        if (o.delivery_signature) paths.push(o.delivery_signature);
         setUrls(await signedUrls(paths));
       }
     } catch (e) {
@@ -196,6 +197,19 @@ export default function OrderDetail() {
         </Alert>
       )}
 
+      {order.status === 'out_for_delivery' && (
+        <div className="mb-5">
+          <CustomerDeliveryConfirm
+            order={order}
+            onConfirmed={async () => {
+              setFlash('Thank you! Delivery confirmed. Have a great school year.');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              await load();
+            }}
+          />
+        </div>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <Panel>
@@ -248,7 +262,7 @@ export default function OrderDetail() {
             )}
           </Panel>
 
-          <DeliveryProofPanel order={order} urls={urls} />
+          <DeliveryRecordPanel order={order} urls={urls} />
           <DeliveryPanel order={order} />
         </div>
       </div>
