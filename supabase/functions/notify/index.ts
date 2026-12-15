@@ -46,7 +46,10 @@ const customerLink = (o: Row) => `${SITE_URL}#/orders/${o.id}`;
 const adminLink = (o: Row) => `${SITE_URL}#/admin/orders/${o.id}`;
 const firstName = (o: Row) => String(o.delivery_details?.full_name ?? '').split(' ')[0] || 'there';
 
-function layout(heading: string, body: string, button?: { href: string; label: string }) {
+const CUSTOMER_FOOTER = `You're getting this because you placed an order with ${esc(BUSINESS)}. Reply to this email if you have a question.`;
+const ADMIN_FOOTER = `Order alert from your ${esc(BUSINESS)} site.`;
+
+function layout(heading: string, body: string, button?: { href: string; label: string }, footer = CUSTOMER_FOOTER) {
   return `<!doctype html><html><body style="margin:0;background:#edeff3;font-family:Arial,Helvetica,sans-serif;color:#1c2554">
   <div style="max-width:560px;margin:0 auto;padding:24px 16px">
     <p style="font-weight:bold;font-size:18px;margin:0 0 16px">${esc(BUSINESS)}</p>
@@ -59,7 +62,7 @@ function layout(heading: string, body: string, button?: { href: string; label: s
           : ''
       }
     </div>
-    <p style="font-size:12px;color:#6470a8;margin:16px 4px">You're getting this because you placed an order with ${esc(BUSINESS)}. Reply to this email if you have a question.</p>
+    <p style="font-size:12px;color:#6470a8;margin:16px 4px">${footer}</p>
   </div></body></html>`;
 }
 
@@ -98,7 +101,7 @@ async function alertAdmin(o: Row, title: string, detail: string) {
           from: `"${BUSINESS} orders" <${GMAIL_USER}>`,
           to: ADMIN_EMAIL,
           subject: `${title}: ${o.order_code}`,
-          html: layout(esc(`${title}: ${o.order_code}`), `<p>${esc(who)}</p><p>${detail}</p>`, { href: adminLink(o), label: 'Open in admin' }),
+          html: layout(esc(`${title}: ${o.order_code}`), `<p>${esc(who)}</p><p>${detail}</p>`, { href: adminLink(o), label: 'Open in admin' }, ADMIN_FOOTER),
         })
         .then(() => 'emailed admin'),
     );
