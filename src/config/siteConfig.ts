@@ -70,20 +70,21 @@ export const siteConfig = {
   currencySymbol: 'LKR',
 
   /** Your WhatsApp number in international format WITHOUT "+" or spaces. */
-  whatsappNumber: '94771234567',
+  whatsappNumber: '94777280210',
   /** Turns local numbers like 0771234567 into 94771234567 for WhatsApp links. */
   defaultCountryCode: '94',
 
-  supportEmail: 'hello@example.com',
+  supportEmail: 'rajeewa56b@gmail.com',
 
   /** Pre-filled delivery fee in the admin quote builder. */
   defaultDeliveryFee: 450,
 
   bankTransfer: {
     bankName: 'Commercial Bank',
-    branch: 'Kollupitiya',
-    accountName: 'BookReady (Pvt) Ltd',
-    accountNumber: '1234 5678 9012',
+    branch: 'Malabe',
+    /** Name on the account, shown to customers paying by transfer. Leave empty to hide the line. */
+    accountName: '',
+    accountNumber: '8860028500',
     referenceHint: 'Use your order code (for example ORD-2026-1042) as the payment reference.',
   },
 

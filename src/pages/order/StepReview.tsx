@@ -19,7 +19,7 @@ export function BankDetails() {
     <dl className="rounded-xl bg-paper px-4 py-3">
       <Detail label="Bank">{b.bankName}</Detail>
       <Detail label="Branch">{b.branch}</Detail>
-      <Detail label="Account name">{b.accountName}</Detail>
+      {b.accountName && <Detail label="Account name">{b.accountName}</Detail>}
       <Detail label="Account no.">
         <span className="font-bold tracking-wide">{b.accountNumber}</span>
       </Detail>

@@ -131,6 +131,11 @@ export function Layout() {
                   Track an order
                 </Link>
               </li>
+              <li>
+                <a className="hover:text-ink-800" href="./privacy.html">
+                  Privacy policy
+                </a>
+              </li>
             </ul>
           </div>
           <div>
