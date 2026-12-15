@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+
+  /* Ink navy — primary */
+  --color-ink-50: #eef0f8;
+  --color-ink-100: #dce0f0;
+  --color-ink-200: #b9c0e0;
+  --color-ink-300: #8e98c9;
+  --color-ink-400: #6370ae;
+  --color-ink-500: #435092;
+  --color-ink-600: #313d7a;
+  --color-ink-700: #263066;
+  --color-ink-800: #1c2554;
+  --color-ink-900: #141a3d;
+  --color-ink-950: #0d1129;
+
+  /* Indigo — interactive */
+  --color-brand-50: #eef0fd;
+  --color-brand-100: #dfe3fb;
+  --color-brand-200: #c3cbf7;
+  --color-brand-500: #5263e0;
+  --color-brand-600: #3f4fd0;
+  --color-brand-700: #3240b0;
+
+  /* Kraft — brown cover paper */
+  --color-kraft-50: #f8f2eb;
+  --color-kraft-100: #efe1d0;
+  --color-kraft-200: #e0c6a6;
+  --color-kraft-300: #cda67c;
+  --color-kraft-400: #b5875a;
+  --color-kraft-500: #9c6e44;
+  --color-kraft-600: #7e5636;
+  --color-kraft-700: #5f412a;
+
+  /* Slate paper background */
+  --color-paper: #edeff3;
+  --color-paper-dark: #e2e5eb;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink-900 antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink-800;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The single orchestrated moment: the hero notebook stack settles into place. */
+@keyframes book-settle {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(var(--r-from, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--r-to, 0deg));
+  }
+}
+.book-settle {
+  animation: book-settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Ruled-notebook texture used behind the hero and the tracker. */
+.ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgb(63 79 208 / 0.08) 31px 32px);
+}
+
+/* ── Print: label sheet only ─────────────────────────────── */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .label-card {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

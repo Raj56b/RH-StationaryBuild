@@ -1,0 +1,232 @@
+import { BookOpen, ChevronDown, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { FileUploader } from '../../components/FileUploader';
+import { Alert, Button, ChoiceGroup, Input, Pill, Textarea, cx } from '../../components/ui';
+import { siteConfig } from '../../config/siteConfig';
+import type { ChildDraft } from '../../lib/orders';
+import type { ManualItem, SavedChild } from '../../lib/types';
+import type { StepProps } from './shared';
+
+function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (items: ManualItem[]) => void }) {
+  const update = (i: number, patch: Partial<ManualItem>) => onChange(items.map((it, k) => (k === i ? { ...it, ...patch } : it)));
+  return (
+    <div>
+      {items.length > 0 && (
+        <ul className="mb-3 space-y-2">
+          {items.map((it, i) => (
+            <li key={i} className="grid grid-cols-[1fr_4.5rem_auto] gap-2 rounded-xl bg-paper/70 p-2 sm:grid-cols-[1.4fr_4.5rem_1fr_auto]">
+              <input
+                aria-label={`Item ${i + 1} name`}
+                className="min-w-0 rounded-lg bg-white px-3 py-2 ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                placeholder="Book or item name"
+                value={it.name}
+                onChange={(e) => update(i, { name: e.target.value })}
+                autoFocus={i === items.length - 1 && !it.name}
+              />
+              <input
+                aria-label={`Item ${i + 1} quantity`}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                className="rounded-lg bg-white px-3 py-2 text-center ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                value={it.qty}
+                onChange={(e) => update(i, { qty: Math.max(1, Number(e.target.value) || 1) })}
+              />
+              <input
+                aria-label={`Item ${i + 1} brand or notes`}
+                className="col-span-2 row-start-2 min-w-0 rounded-lg bg-white px-3 py-2 ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none sm:col-span-1 sm:row-start-auto"
+                placeholder="Brand / notes"
+                value={it.notes}
+                onChange={(e) => update(i, { notes: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => onChange(items.filter((_, k) => k !== i))}
+                className="col-start-3 row-start-1 flex size-10 items-center justify-center rounded-lg text-ink-400 hover:bg-white hover:text-rose-600 sm:col-start-auto"
+                aria-label={`Remove item ${i + 1}`}
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => onChange([...items, { name: '', qty: 1, notes: '' }])}>
+        {items.length ? 'Add another item' : 'Type items instead'}
+      </Button>
+    </div>
+  );
+}
+
+function ChildCard({
+  child,
+  index,
+  open,
+  onToggle,
+  onChange,
+  onRemove,
+  canRemove,
+  errors,
+  saved,
+}: {
+  child: ChildDraft;
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+  onChange: (patch: Partial<ChildDraft>) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+  errors: Record<string, string>;
+  saved: SavedChild[];
+}) {
+  const err = (k: string) => errors[`c${index}.${k}`];
+  const hasError = Object.keys(errors).some((k) => k.startsWith(`c${index}.`));
+  const listCount = child.files.length + child.manual_items.filter((m) => m.name.trim()).length;
+  const toggleAddon = (a: string) => onChange({ addons: child.addons.includes(a) ? child.addons.filter((x) => x !== a) : [...child.addons, a] });
+
+  return (
+    <article className={cx('overflow-hidden rounded-2xl bg-white ring-1', hasError && !open ? 'ring-rose-300' : 'ring-ink-100')}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 p-4 text-left sm:p-5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-kraft-100 font-display font-extrabold text-kraft-600">{index + 1}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold text-ink-800">{child.child_name.trim() || `Child ${index + 1}`}</span>
+          <span className="block truncate text-sm text-ink-400">
+            {[child.school_name, child.grade && `Grade ${child.grade}`].filter(Boolean).join(', ') || 'Add school and grade'}
+            {listCount > 0 && `  •  ${listCount} on list`}
+          </span>
+        </span>
+        <ChevronDown className={cx('size-5 shrink-0 text-ink-400 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+
+      {open && (
+        <div className="space-y-7 border-t border-ink-100 p-4 sm:p-5">
+          {saved.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {saved.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      child_name: s.child_name,
+                      school_name: s.school_name ?? '',
+                      grade: s.grade ?? '',
+                      class_section: s.class_section ?? '',
+                      index_number: s.index_number ?? '',
+                    })
+                  }
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-[0.95rem] font-bold text-brand-700 ring-1 ring-brand-100 hover:bg-brand-100"
+                >
+                  <Sparkles className="size-4" aria-hidden /> Auto-fill: {s.child_name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              wrapClassName="sm:col-span-2"
+              label="Child’s full name"
+              hint="Exact spelling — this is printed on every label."
+              value={child.child_name}
+              onChange={(e) => onChange({ child_name: e.target.value })}
+              error={err('child_name')}
+              autoComplete="off"
+            />
+            <Input label="School" value={child.school_name} onChange={(e) => onChange({ school_name: e.target.value })} error={err('school_name')} />
+            <Input label="Grade" inputMode="numeric" placeholder="e.g. 4" value={child.grade} onChange={(e) => onChange({ grade: e.target.value })} error={err('grade')} />
+            <Input label="Class / section" optional placeholder="e.g. B" value={child.class_section} onChange={(e) => onChange({ class_section: e.target.value })} />
+            <Input label="Admission / index no." optional value={child.index_number} onChange={(e) => onChange({ index_number: e.target.value })} />
+          </div>
+
+          <div>
+            <p className="mb-2 font-bold text-ink-800">What do you need?</p>
+            <ChoiceGroup
+              name="Service type"
+              value={child.service_type}
+              onChange={(v) => onChange({ service_type: v })}
+              options={[
+                { value: 'full_package', label: 'Full package', description: 'We buy the books and stationery, then cover and label them.' },
+                { value: 'covering_only', label: 'Covering only', description: 'You already have the books. We cover and label them.' },
+              ]}
+            />
+          </div>
+
+          <div>
+            <p className="mb-1 flex items-center gap-2 font-bold text-ink-800">
+              <BookOpen className="size-5 text-ink-500" aria-hidden /> Book list
+            </p>
+            <p className="mb-3 text-sm text-ink-400">A photo is enough. Type items too if you want to add or change anything.</p>
+            <FileUploader files={child.files} onChange={(files) => onChange({ files })} />
+            <div className="mt-4">
+              <ManualItems items={child.manual_items} onChange={(manual_items) => onChange({ manual_items })} />
+            </div>
+            {err('list') && (
+              <Alert tone="error" className="mt-3">
+                {err('list')}
+              </Alert>
+            )}
+          </div>
+
+          <div>
+            <p className="mb-3 font-bold text-ink-800">Extra stationery</p>
+            <div className="flex flex-wrap gap-2">
+              {siteConfig.stationeryAddons.map((a) => (
+                <Pill key={a} active={child.addons.includes(a)} onClick={() => toggleAddon(a)}>
+                  {a}
+                </Pill>
+              ))}
+            </div>
+            <Textarea
+              wrapClassName="mt-4"
+              label="Anything else"
+              optional
+              rows={2}
+              placeholder="e.g. 2 extra CR books, Atlas brand pencils"
+              value={child.addon_notes}
+              onChange={(e) => onChange({ addon_notes: e.target.value })}
+            />
+          </div>
+
+          {canRemove && (
+            <div className="border-t border-ink-100 pt-4">
+              <Button variant="danger" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={onRemove}>
+                Remove {child.child_name.trim() || `child ${index + 1}`}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export function StepChildren({ draft, errors, setChild, addChild, removeChild, activeChild, setActiveChild, savedChildren }: StepProps & { savedChildren: SavedChild[] }) {
+  return (
+    <div className="space-y-4">
+      {draft.children.map((c, i) => {
+        const usedNames = draft.children.filter((_, k) => k !== i).map((x) => x.child_name.trim().toLowerCase());
+        return (
+          <ChildCard
+            key={c.key}
+            child={c}
+            index={i}
+            open={activeChild === i}
+            onToggle={() => setActiveChild(activeChild === i ? -1 : i)}
+            onChange={(patch) => setChild(i, patch)}
+            onRemove={() => removeChild(i)}
+            canRemove={draft.children.length > 1}
+            errors={errors}
+            saved={savedChildren.filter((s) => !usedNames.includes(s.child_name.trim().toLowerCase()))}
+          />
+        );
+      })}
+      <button
+        type="button"
+        onClick={addChild}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 p-5 font-bold text-ink-700 transition-colors hover:border-ink-300 hover:bg-white"
+      >
+        <UserPlus className="size-5" aria-hidden /> Add another child (same delivery)
+      </button>
+    </div>
+  );
+}

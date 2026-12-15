@@ -1,0 +1,303 @@
+import { ArrowRight, BadgeCheck, MessageCircle, Printer, Send } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ChildPanel, DeliveryPanel } from '../../components/OrderReference';
+import { StatusBadge, StatusTimeline } from '../../components/StatusTimeline';
+import { Alert, Badge, Button, ButtonLink, Input, Panel, Select, Spinner, Textarea } from '../../components/ui';
+import { siteConfig } from '../../config/siteConfig';
+import { isPdf, signedUrls } from '../../lib/files';
+import { joinNames, money, shortDate } from '../../lib/format';
+import { fetchOrder } from '../../lib/orders';
+import { STAGES, STATUS_LABEL, nextStatus } from '../../lib/status';
+import { friendlyError, supabase } from '../../lib/supabase';
+import type { OrderStatus, OrderWithRelations, PaymentStatus } from '../../lib/types';
+import { adminStatusMessage, waLink } from '../../lib/whatsapp';
+import { QuoteBreakdown } from '../OrderDetail';
+
+const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Number(s)));
+
+export default function AdminOrderDetail() {
+  const { id = '' } = useParams();
+  const [order, setOrder] = useState<OrderWithRelations | null | undefined>(undefined);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [flash, setFlash] = useState('');
+  const [busy, setBusy] = useState('');
+
+  const [quote, setQuote] = useState({ items: '', covering: '', delivery: String(siteConfig.defaultDeliveryFee), notes: '' });
+  const [target, setTarget] = useState<OrderStatus>('order_received');
+  const [note, setNote] = useState('');
+  const [revising, setRevising] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const o = await fetchOrder(id);
+      setOrder(o);
+      if (o) {
+        setTarget(nextStatus(o.status) ?? o.status);
+        setQuote({
+          items: o.quote_items_cost?.toString() ?? '',
+          covering: o.quote_covering_cost?.toString() ?? '',
+          delivery: (o.quote_delivery_cost ?? siteConfig.defaultDeliveryFee).toString(),
+          notes: o.quote_notes ?? '',
+        });
+        const paths = o.order_children.flatMap((c) => c.uploaded_files.map((f) => f.path));
+        if (o.payment_slip_url) paths.push(o.payment_slip_url);
+        setUrls(await signedUrls(paths));
+      }
+    } catch (e) {
+      setError(friendlyError(e));
+      setOrder(null);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(label: string, fn: () => Promise<void>, done: string) {
+    setBusy(label);
+    setError('');
+    setFlash('');
+    try {
+      await fn();
+      setFlash(done);
+      await load();
+      return true;
+    } catch (e) {
+      setError(friendlyError(e));
+      return false;
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function setStatus(status: OrderStatus, customerNote: string | null) {
+    const { error: e1 } = await supabase.from('orders').update({ status }).eq('id', id);
+    if (e1) throw e1;
+    const { error: e2 } = await supabase.from('order_status_history').insert({ order_id: id, status, note: customerNote?.trim() || null });
+    if (e2) throw e2;
+  }
+
+  if (order === undefined) return <Spinner label="Loading order…" />;
+  if (!order)
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12">
+        <Alert tone="error" title="Order not found">
+          {error} <Link to="/admin" className="font-bold underline">Back to orders</Link>
+        </Alert>
+      </div>
+    );
+
+  const d = order.delivery_details;
+  const childNames = joinNames(order.order_children.map((c) => c.child_name.split(' ')[0]));
+  const total = (num(quote.items) ?? 0) + (num(quote.covering) ?? 0) + (num(quote.delivery) ?? 0);
+  const trackUrl = `${window.location.origin}${window.location.pathname}#/orders/${order.id}`;
+  const waText = adminStatusMessage(order, childNames, trackUrl);
+  const next = nextStatus(order.status);
+  const slipUrl = order.payment_slip_url ? urls[order.payment_slip_url] : undefined;
+
+  const sendQuote = () =>
+    run(
+      'quote',
+      async () => {
+        if (num(quote.items) === null && num(quote.covering) === null) throw new Error('Enter at least the books or covering cost.');
+        const { error: e1 } = await supabase
+          .from('orders')
+          .update({
+            quote_items_cost: num(quote.items),
+            quote_covering_cost: num(quote.covering),
+            quote_delivery_cost: num(quote.delivery),
+            quote_notes: quote.notes.trim() || null,
+            change_request: null,
+            status: 'quote_sent',
+          })
+          .eq('id', id);
+        if (e1) throw e1;
+        const { error: e2 } = await supabase
+          .from('order_status_history')
+          .insert({ order_id: id, status: 'quote_sent', note: `Your quote is ${money(total)}. Approve it below to get started.` });
+        if (e2) throw e2;
+        setRevising(false);
+      },
+      'Quote sent. Now tap “WhatsApp customer” to let them know.',
+    );
+
+  const setPayment = (payment_status: PaymentStatus) =>
+    run(
+      'pay',
+      async () => {
+        const { error: e } = await supabase.from('orders').update({ payment_status }).eq('id', id);
+        if (e) throw e;
+      },
+      payment_status === 'paid' ? 'Marked as paid.' : 'Payment status updated.',
+    );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+      <div className="no-print mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link to="/admin" className="text-sm font-bold text-brand-600 hover:underline">
+            All orders
+          </Link>
+          <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-extrabold sm:text-4xl">
+            {order.order_code} <StatusBadge status={order.status} />
+          </h1>
+          <p className="mt-1 text-ink-500">
+            {d.full_name}, placed {shortDate(order.created_at)}
+            {order.needed_by_date && `, needed by ${shortDate(order.needed_by_date)}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={waLink(d.phone_primary, waText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-bold text-white hover:bg-[#188548]"
+          >
+            <MessageCircle className="size-5" aria-hidden /> WhatsApp customer
+          </a>
+          <ButtonLink to={`/admin/orders/${order.id}/labels`} variant="secondary">
+            <Printer className="size-4" aria-hidden /> Print labels
+          </ButtonLink>
+        </div>
+      </div>
+
+      {flash && <Alert tone="success" className="mb-5">{flash}</Alert>}
+      {error && <Alert tone="error" className="mb-5">{error}</Alert>}
+      {order.change_request && order.status === 'order_received' && (
+        <Alert tone="warn" title="Customer asked for changes" className="mb-5">
+          “{order.change_request}”
+        </Alert>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
+        <div className="space-y-5">
+          {/* Quote builder */}
+          <Panel>
+            <h2 className="mb-4 text-xl font-bold">Quote</h2>
+            {order.quote_total !== null && order.status !== 'order_received' && !revising ? (
+              <div className="space-y-3">
+                <QuoteBreakdown order={order} />
+                <p className="text-sm text-ink-500">
+                  {order.status === 'quote_sent' ? 'Waiting for the customer to approve.' : 'Approved by the customer.'}
+                </p>
+                {order.status === 'quote_sent' && (
+                  <Button variant="secondary" size="sm" onClick={() => setRevising(true)}>
+                    Revise quote
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Input label="Books & stationery" type="number" inputMode="decimal" min={0} value={quote.items} onChange={(e) => setQuote({ ...quote, items: e.target.value })} />
+                  <Input label="Covering & labels" type="number" inputMode="decimal" min={0} value={quote.covering} onChange={(e) => setQuote({ ...quote, covering: e.target.value })} />
+                  <Input label="Delivery" type="number" inputMode="decimal" min={0} value={quote.delivery} onChange={(e) => setQuote({ ...quote, delivery: e.target.value })} />
+                </div>
+                <Textarea label="Note for the customer" optional rows={2} placeholder="e.g. Atlas pencils out of stock, replaced with Nataraj" value={quote.notes} onChange={(e) => setQuote({ ...quote, notes: e.target.value })} />
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper px-4 py-3">
+                  <span className="text-ink-500">Total</span>
+                  <span className="text-xl font-extrabold tabular-nums">{money(total)}</span>
+                </div>
+                <Button className="w-full" size="lg" loading={busy === 'quote'} onClick={sendQuote} icon={<Send className="size-4" aria-hidden />}>
+                  Send quote
+                </Button>
+              </div>
+            )}
+          </Panel>
+
+          {/* Status updater */}
+          <Panel>
+            <h2 className="mb-4 text-xl font-bold">Update status</h2>
+            {next && order.status !== 'cancelled' && (
+              <Button
+                className="mb-4 w-full"
+                size="lg"
+                loading={busy === 'advance'}
+                onClick={() => run('advance', () => setStatus(next, note), `Moved to ${STATUS_LABEL[next]}.`).then((ok) => ok && setNote(''))}
+                icon={<ArrowRight className="size-5" aria-hidden />}
+              >
+                Move to {STATUS_LABEL[next]}
+              </Button>
+            )}
+            <div className="space-y-3">
+              <Select label="Or set any status" value={target} onChange={(e) => setTarget(e.target.value as OrderStatus)}>
+                {STAGES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+                <option value="cancelled">Cancelled</option>
+              </Select>
+              <Textarea label="Note the customer will see" optional rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Rider will call 30 minutes before arriving" />
+              <Button
+                variant="secondary"
+                className="w-full"
+                loading={busy === 'set'}
+                disabled={target === order.status && !note.trim()}
+                onClick={() => run('set', () => setStatus(target, note), `Status set to ${STATUS_LABEL[target]}.`).then((ok) => ok && setNote(''))}
+              >
+                {target === order.status ? 'Add note' : `Set to ${STATUS_LABEL[target]}`}
+              </Button>
+            </div>
+            <details className="mt-5 rounded-xl bg-paper p-4">
+              <summary className="cursor-pointer font-bold text-ink-700">Preview WhatsApp message</summary>
+              <p className="mt-3 text-[0.95rem] whitespace-pre-line text-ink-700">{waText}</p>
+            </details>
+          </Panel>
+
+          <Panel>
+            <h2 className="mb-5 text-xl font-bold">History</h2>
+            <StatusTimeline status={order.status} history={order.order_status_history} />
+          </Panel>
+        </div>
+
+        <div className="space-y-5">
+          <DeliveryPanel order={order} showMap />
+
+          <Panel>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">Payment</h2>
+              <Badge tone={order.payment_status === 'paid' ? 'emerald' : order.payment_status === 'slip_uploaded' ? 'amber' : 'slate'}>
+                {order.payment_status === 'paid' ? 'Paid' : order.payment_status === 'slip_uploaded' ? 'Slip to check' : 'Unpaid'}
+              </Badge>
+            </div>
+            <p className="text-ink-700">{order.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer'}</p>
+            {slipUrl && (
+              <div className="mt-3">
+                {isPdf({ type: '', name: order.payment_slip_url ?? '' }) ? (
+                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-600 hover:underline">
+                    Open payment slip (PDF)
+                  </a>
+                ) : (
+                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl ring-1 ring-ink-100">
+                    <img src={slipUrl} alt="Payment slip" className="max-h-72 w-full object-contain" />
+                  </a>
+                )}
+                <a href={`${slipUrl}&download=slip-${order.order_code}`} className="mt-2 inline-block text-sm font-bold text-brand-600 hover:underline">
+                  Download slip
+                </a>
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {order.payment_status !== 'paid' ? (
+                <Button size="sm" loading={busy === 'pay'} onClick={() => setPayment('paid')} icon={<BadgeCheck className="size-4" aria-hidden />}>
+                  Mark as paid
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" loading={busy === 'pay'} onClick={() => setPayment(order.payment_slip_url ? 'slip_uploaded' : 'unpaid')}>
+                  Undo paid
+                </Button>
+              )}
+            </div>
+          </Panel>
+
+          {order.order_children.map((c) => (
+            <ChildPanel key={c.id} child={c} urls={urls} admin />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

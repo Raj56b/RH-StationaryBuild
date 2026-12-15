@@ -1,0 +1,105 @@
+/**
+ * ─────────────────────────────────────────────────────────────
+ *  SITE CONFIG — edit this file to make the site your own.
+ *  Everything here is public (it ships to the browser), so never
+ *  put passwords or secret keys in this file.
+ * ─────────────────────────────────────────────────────────────
+ */
+
+export type CoverDesignId = 'classic' | 'playful' | 'minimal' | 'school';
+export type PlasticTypeId = 'standard_clear' | 'heavy_glossy' | 'heavy_matte';
+
+export interface CoverDesign {
+  id: CoverDesignId;
+  name: string;
+  short: string;
+  description: string;
+  bestFor: string;
+}
+
+export interface PlasticType {
+  id: PlasticTypeId;
+  name: string;
+  description: string;
+}
+
+const coverDesigns: CoverDesign[] = [
+  {
+    id: 'classic',
+    name: 'Classic Academic',
+    short: 'Geometric border & crest',
+    description: 'Deep navy paper with a crisp geometric border and a crest badge above the name label.',
+    bestFor: 'Senior grades',
+  },
+  {
+    id: 'playful',
+    name: 'Playful Illustrated',
+    short: 'Stars & doodles',
+    description: 'Bright sky paper scattered with stars, pencils and doodles that younger children love.',
+    bestFor: 'Grades 1–5',
+  },
+  {
+    id: 'minimal',
+    name: 'Minimalist Modern',
+    short: 'Bold accent stripe',
+    description: 'Clean white paper, a bold colour stripe and large, sleek typography.',
+    bestFor: 'Any grade',
+  },
+  {
+    id: 'school',
+    name: 'School-Recommended',
+    short: 'Plain, brown or colour-coded',
+    description: 'Plain brown or colour-coded paper exactly as your school asks. Tell us the colours per subject.',
+    bestFor: 'Schools with a set rule',
+  },
+];
+
+const plasticTypes: PlasticType[] = [
+  { id: 'standard_clear', name: 'Standard clear', description: 'Thin, clear and tidy. Fine for most books.' },
+  { id: 'heavy_glossy', name: 'Heavy-duty glossy', description: 'Thick plastic with a shiny finish. Lasts the full year.' },
+  { id: 'heavy_matte', name: 'Heavy-duty matte', description: 'Thick plastic with a soft, non-glare finish.' },
+];
+
+export const siteConfig = {
+  businessName: 'BookReady',
+  tagline: 'School books bought, covered, labelled and delivered.',
+  /** Shown in the footer. */
+  serviceArea: 'Colombo & suburbs',
+
+  /** Currency shown before amounts, e.g. "LKR 4,500.00". */
+  currencySymbol: 'LKR',
+
+  /** Your WhatsApp number in international format WITHOUT "+" or spaces. */
+  whatsappNumber: '94771234567',
+  /** Turns local numbers like 0771234567 into 94771234567 for WhatsApp links. */
+  defaultCountryCode: '94',
+
+  supportEmail: 'hello@example.com',
+
+  /** Pre-filled delivery fee in the admin quote builder. */
+  defaultDeliveryFee: 450,
+
+  bankTransfer: {
+    bankName: 'Commercial Bank',
+    branch: 'Kollupitiya',
+    accountName: 'BookReady (Pvt) Ltd',
+    accountNumber: '1234 5678 9012',
+    referenceHint: 'Use your order code (for example ORD-2026-1042) as the payment reference.',
+  },
+
+  coverDesigns,
+  plasticTypes,
+
+  stationeryAddons: [
+    'Blue/Black Pens',
+    'Pencils',
+    'Erasers & Sharpeners',
+    'Color Pencils/Pastels',
+    'Ruler & Geometry Box',
+    'Glue/Scissors',
+    'Lunch Box/Water Bottle',
+  ],
+
+  /** Max upload size per file, in MB. Keep in sync with the bucket limit in supabase/schema.sql. */
+  maxUploadMb: 5,
+};

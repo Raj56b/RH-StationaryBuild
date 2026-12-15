@@ -1,0 +1,378 @@
+import { ArrowLeft, Check, KeyRound, Loader2, LogIn } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { GoogleButton } from '../../components/GoogleButton';
+import { Alert, Button, Input, cx } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { emptyChild, emptyDelivery, fetchOrder, newKey, submitOrder, type ChildDraft, type OrderDraft } from '../../lib/orders';
+import { authRedirectUrl, friendlyError, isSupabaseConfigured, supabase } from '../../lib/supabase';
+import type { DeliveryDetails, SavedChild } from '../../lib/types';
+import { firstChildWithError, serializableDraft, validateStep, type Errors, type StepProps } from './shared';
+import { StepChildren } from './StepChildren';
+import { StepContact } from './StepContact';
+import { StepCovers } from './StepCovers';
+import { StepReview } from './StepReview';
+
+const DRAFT_KEY = 'order_draft_v1';
+
+const STEPS = [
+  { n: 1, title: 'Contact & delivery', short: 'Contact' },
+  { n: 2, title: 'Children & book lists', short: 'Book lists' },
+  { n: 3, title: 'Cover style', short: 'Covers' },
+  { n: 4, title: 'Review & place order', short: 'Review' },
+];
+
+function initialDraft(): OrderDraft {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as OrderDraft;
+      if (saved?.delivery && Array.isArray(saved.children) && saved.children.length) {
+        return { ...saved, delivery: { ...emptyDelivery(), ...saved.delivery }, children: saved.children.map((c) => emptyChild({ ...c, files: [] })) };
+      }
+    }
+  } catch {
+    /* ignore a corrupt draft */
+  }
+  return { delivery: emptyDelivery(), needed_by_date: '', payment_method: 'cod', children: [emptyChild()] };
+}
+
+export default function OrderWizard() {
+  const { user, profile, loading } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const reorderId = params.get('reorder');
+
+  const [step, setStep] = useState(1);
+  const [draft, setDraftState] = useState<OrderDraft>(initialDraft);
+  const [errors, setErrors] = useState<Errors>({});
+  const [activeChild, setActiveChild] = useState(0);
+  const [savedChildren, setSavedChildren] = useState<SavedChild[]>([]);
+  const [reorderNote, setReorderNote] = useState('');
+  const topRef = useRef<HTMLDivElement>(null);
+
+  // Inline account box
+  const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
+  const [password, setPassword] = useState('');
+  const [awaitingConfirm, setAwaitingConfirm] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [submitError, setSubmitError] = useState('');
+
+  /* ── draft helpers ─────────────────────────────────────── */
+  const setDelivery = useCallback((patch: Partial<DeliveryDetails>) => setDraftState((d) => ({ ...d, delivery: { ...d.delivery, ...patch } })), []);
+  const setDraft = useCallback((patch: Partial<Omit<OrderDraft, 'delivery' | 'children'>>) => setDraftState((d) => ({ ...d, ...patch })), []);
+  const setChild = useCallback(
+    (i: number, patch: Partial<ChildDraft>) => setDraftState((d) => ({ ...d, children: d.children.map((c, k) => (k === i ? { ...c, ...patch } : c)) })),
+    [],
+  );
+  const addChild = () => {
+    setDraftState((d) => {
+      const last = d.children[d.children.length - 1];
+      // Siblings usually share school and cover choice.
+      const next = emptyChild({
+        school_name: last?.school_name ?? '',
+        cover_design: last?.cover_design,
+        plastic_type: last?.plastic_type,
+        label_subject_mode: last?.label_subject_mode,
+        cover_notes: last?.cover_notes,
+      });
+      return { ...d, children: [...d.children, next] };
+    });
+    setActiveChild(draft.children.length);
+  };
+  const removeChild = (i: number) => {
+    setDraftState((d) => ({ ...d, children: d.children.filter((_, k) => k !== i) }));
+    setActiveChild(Math.max(0, i - 1));
+  };
+
+  // Keep a file-less copy so a Google redirect or accidental refresh doesn't lose typing.
+  useEffect(() => {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(serializableDraft(draft)));
+  }, [draft]);
+
+  /* ── prefill from profile ──────────────────────────────── */
+  useEffect(() => {
+    if (!user || reorderId) return;
+    setDraftState((d) => {
+      if (d.delivery.full_name || d.delivery.phone_primary || d.delivery.address) {
+        return d.delivery.email ? d : { ...d, delivery: { ...d.delivery, email: user.email ?? '' } };
+      }
+      return {
+        ...d,
+        delivery: {
+          ...d.delivery,
+          full_name: profile?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? '',
+          email: profile?.email ?? user.email ?? '',
+          phone_primary: profile?.phone_primary ?? '',
+          phone_primary_whatsapp: profile?.phone_primary_whatsapp ?? true,
+          phone_secondary: profile?.phone_secondary ?? '',
+          address: profile?.address ?? '',
+          city: profile?.city ?? '',
+          landmark: profile?.landmark ?? '',
+        },
+      };
+    });
+  }, [user, profile, reorderId]);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedChildren([]);
+      return;
+    }
+    supabase
+      .from('saved_children')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at')
+      .then(({ data }) => setSavedChildren((data as SavedChild[]) ?? []));
+  }, [user]);
+
+  /* ── prefill from a previous order (Reorder) ───────────── */
+  useEffect(() => {
+    if (!reorderId || !user) return;
+    fetchOrder(reorderId)
+      .then((o) => {
+        if (!o) return;
+        setDraftState({
+          delivery: { ...emptyDelivery(), ...o.delivery_details },
+          needed_by_date: '',
+          payment_method: o.payment_method,
+          children: o.order_children.map((c) =>
+            emptyChild({
+              key: newKey(),
+              child_name: c.child_name,
+              school_name: c.school_name ?? '',
+              grade: c.grade ?? '',
+              class_section: c.class_section ?? '',
+              index_number: c.index_number ?? '',
+              service_type: c.service_type,
+              cover_design: c.cover_design,
+              cover_notes: c.cover_notes ?? '',
+              plastic_type: c.plastic_type,
+              label_subject_mode: c.label_subject_mode,
+              addons: c.stationery_addons?.items ?? [],
+              addon_notes: c.stationery_addons?.notes ?? '',
+            }),
+          ),
+        });
+        setReorderNote(`Copied details from ${o.order_code}. Update the grade and add this year’s book list.`);
+      })
+      .catch(() => undefined);
+  }, [reorderId, user]);
+
+  /* ── navigation ────────────────────────────────────────── */
+  const scrollTop = () => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  function goTo(target: number) {
+    // Moving forward must pass every step in between.
+    for (let s = 1; s < target; s++) {
+      const e = validateStep(s, draft);
+      if (Object.keys(e).length) {
+        setErrors(e);
+        setStep(s);
+        const c = firstChildWithError(e);
+        if (c >= 0) setActiveChild(c);
+        scrollTop();
+        return;
+      }
+    }
+    setErrors({});
+    setStep(target);
+    if (target === 3) setActiveChild((a) => Math.max(0, Math.min(a, draft.children.length - 1)));
+    scrollTop();
+  }
+
+  const stepProps: StepProps = { draft, errors, setDelivery, setDraft, setChild, addChild, removeChild, activeChild, setActiveChild, goTo };
+
+  /* ── submit ────────────────────────────────────────────── */
+  async function placeOrder() {
+    setSubmitError('');
+    for (const s of [1, 2]) {
+      if (Object.keys(validateStep(s, draft)).length) return goTo(s + 1);
+    }
+    if (!isSupabaseConfigured) {
+      setSubmitError('Ordering is switched off in preview mode. Connect Supabase first (see SETUP_AND_DEPLOY.md).');
+      return;
+    }
+    if (!user && password.length < 6) {
+      setSubmitError(authMode === 'signup' ? 'Create a password with at least 6 characters.' : 'Enter your password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      let uid = user?.id;
+      const email = draft.delivery.email.trim().toLowerCase();
+      if (!uid) {
+        if (authMode === 'signup') {
+          setProgress('Creating your account…');
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: draft.delivery.full_name.trim() }, emailRedirectTo: authRedirectUrl() },
+          });
+          if (error) {
+            if (/already/i.test(error.message)) setAuthMode('signin');
+            throw error;
+          }
+          if (!data.session) {
+            // Email confirmation is on: keep everything in memory and let them sign in after confirming.
+            setAwaitingConfirm(true);
+            setAuthMode('signin');
+            setSubmitting(false);
+            setProgress('');
+            return;
+          }
+          uid = data.session.user.id;
+        } else {
+          setProgress('Signing you in…');
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          uid = data.user.id;
+        }
+      }
+
+      const orderId = await submitOrder(draft, uid, setProgress);
+      sessionStorage.removeItem(DRAFT_KEY);
+      navigate(`/orders/${orderId}?placed=1`, { replace: true });
+    } catch (e) {
+      setSubmitError(friendlyError(e));
+      setSubmitting(false);
+      setProgress('');
+    }
+  }
+
+  const accountBox = user ? (
+    <p className="flex items-center gap-2 text-[0.95rem] text-ink-500">
+      <Check className="size-4 text-emerald-600" aria-hidden /> Signed in as <strong className="text-ink-800">{user.email}</strong>. We’ll save this order to your account.
+    </p>
+  ) : (
+    <section className="rounded-2xl bg-kraft-50 p-5 ring-1 ring-kraft-200">
+      {awaitingConfirm && (
+        <Alert tone="warn" title="Confirm your email to finish" className="mb-4">
+          We sent a link to <strong>{draft.delivery.email}</strong>. Tap it, come back to this tab, and press “Sign in & place order”. Your photos are still here.
+        </Alert>
+      )}
+      <h3 className="flex items-center gap-2 text-lg font-bold">
+        <KeyRound className="size-5 text-kraft-600" aria-hidden />
+        {authMode === 'signup' ? 'Create a quick password to track your order' : 'Sign in to place your order'}
+      </h3>
+      <p className="mt-1 text-[0.95rem] text-ink-600">
+        {authMode === 'signup' ? 'Uses the email you entered above: ' : 'Account email: '}
+        <strong className="break-all text-ink-800">{draft.delivery.email || '—'}</strong>
+      </p>
+      <Input
+        wrapClassName="mt-4"
+        label={authMode === 'signup' ? 'Set a password' : 'Password'}
+        type="password"
+        autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+        minLength={6}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        hint={authMode === 'signup' ? 'At least 6 characters.' : undefined}
+      />
+      <button
+        type="button"
+        className="mt-3 text-[0.95rem] font-bold text-brand-600 hover:underline"
+        onClick={() => {
+          setAuthMode((m) => (m === 'signup' ? 'signin' : 'signup'));
+          setSubmitError('');
+        }}
+      >
+        {authMode === 'signup' ? 'Already have an account? Sign in here' : 'New here? Create a password instead'}
+      </button>
+    </section>
+  );
+
+  const current = STEPS[step - 1];
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-6 pb-32 sm:pt-10" ref={topRef}>
+      {/* Google banner — only before any files are added */}
+      {!user && !loading && step === 1 && (
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink-100 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-bold text-ink-800">Fill this in faster next time</p>
+            <p className="text-sm text-ink-500">Continue with Google and we’ll remember your details. Or just carry on below.</p>
+          </div>
+          <GoogleButton nextPath="/order/new" className="sm:w-auto" onError={setSubmitError} />
+        </div>
+      )}
+
+      {/* Progress */}
+      <nav aria-label="Order progress" className="mb-6">
+        <p className="text-sm font-bold text-ink-400">
+          Step {step} of {STEPS.length}
+        </p>
+        <h1 className="mt-0.5 text-3xl font-extrabold sm:text-4xl">{current.title}</h1>
+        <ol className="mt-4 grid grid-cols-4 gap-1.5">
+          {STEPS.map((s) => (
+            <li key={s.n}>
+              <button
+                type="button"
+                onClick={() => s.n !== step && goTo(s.n)}
+                className="group block w-full text-left"
+                aria-current={s.n === step ? 'step' : undefined}
+              >
+                <span className={cx('block h-1.5 rounded-full transition-colors', s.n <= step ? 'bg-ink-800' : 'bg-ink-100')} />
+                <span className={cx('mt-1.5 hidden text-sm sm:block', s.n === step ? 'font-bold text-ink-800' : 'text-ink-400 group-hover:text-ink-600')}>
+                  {s.short}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      {reorderNote && step <= 2 && (
+        <Alert tone="info" className="mb-6">
+          {reorderNote}
+        </Alert>
+      )}
+      {Object.keys(errors).length > 0 && (
+        <Alert tone="error" className="mb-6">
+          A few details are missing. They’re marked below.
+        </Alert>
+      )}
+
+      {step === 1 && <StepContact {...stepProps} />}
+      {step === 2 && <StepChildren {...stepProps} savedChildren={savedChildren} />}
+      {step === 3 && <StepCovers {...stepProps} />}
+      {step === 4 && <StepReview {...stepProps} accountBox={accountBox} />}
+
+      {submitError && (
+        <Alert tone="error" className="mt-6">
+          {submitError}
+        </Alert>
+      )}
+
+      {/* Sticky action bar — thumb-reachable on phones */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-100 bg-white/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+          {step > 1 && (
+            <Button variant="secondary" size="lg" className="px-4" onClick={() => goTo(step - 1)} disabled={submitting} aria-label="Back">
+              <ArrowLeft className="size-5" aria-hidden />
+            </Button>
+          )}
+          {step < 4 ? (
+            <Button size="lg" className="flex-1" onClick={() => goTo(step + 1)}>
+              Continue to {STEPS[step].short.toLowerCase()}
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              className="flex-1"
+              onClick={placeOrder}
+              disabled={submitting}
+              icon={submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : !user && authMode === 'signin' ? <LogIn className="size-5" aria-hidden /> : undefined}
+            >
+              {submitting ? progress || 'Placing order…' : !user && authMode === 'signin' ? 'Sign in & place order' : 'Place order'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

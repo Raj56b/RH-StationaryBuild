@@ -1,0 +1,142 @@
+import { Banknote, FileImage, ListChecks, Pencil, Truck } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Alert, ChoiceGroup, Detail } from '../../components/ui';
+import { siteConfig } from '../../config/siteConfig';
+import { shortDate } from '../../lib/format';
+import type { StepProps } from './shared';
+
+function EditLink({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 hover:underline" aria-label={label}>
+      <Pencil className="size-3.5" aria-hidden /> Edit
+    </button>
+  );
+}
+
+export function BankDetails() {
+  const b = siteConfig.bankTransfer;
+  return (
+    <dl className="rounded-xl bg-paper px-4 py-3">
+      <Detail label="Bank">{b.bankName}</Detail>
+      <Detail label="Branch">{b.branch}</Detail>
+      <Detail label="Account name">{b.accountName}</Detail>
+      <Detail label="Account no.">
+        <span className="font-bold tracking-wide">{b.accountNumber}</span>
+      </Detail>
+      <p className="mt-1 text-sm text-ink-500">{b.referenceHint}</p>
+    </dl>
+  );
+}
+
+export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }: StepProps & { accountBox: ReactNode }) {
+  const d = draft.delivery;
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+        <div className="mb-2 flex items-center justify-between">
+          <h3 className="flex items-center gap-2 text-lg font-bold">
+            <Truck className="size-5 text-ink-500" aria-hidden /> Delivery
+          </h3>
+          <EditLink onClick={() => goTo(1)} label="Edit delivery details" />
+        </div>
+        <dl>
+          <Detail label="Name">{d.full_name}</Detail>
+          <Detail label="Phone">
+            {d.phone_primary}
+            {d.phone_primary_whatsapp && <span className="ml-2 text-sm text-emerald-700">WhatsApp</span>}
+            {d.phone_secondary && <span className="block text-ink-500">{d.phone_secondary}</span>}
+          </Detail>
+          <Detail label="Email">{d.email}</Detail>
+          <Detail label="Address">
+            {d.address}, {d.city}
+            {d.landmark && <span className="block text-ink-500">{d.landmark}</span>}
+          </Detail>
+          {draft.needed_by_date && <Detail label="Needed by">{shortDate(draft.needed_by_date)}</Detail>}
+        </dl>
+      </section>
+
+      {draft.children.map((c, i) => {
+        const items = c.manual_items.filter((m) => m.name.trim()).length;
+        const design = siteConfig.coverDesigns.find((x) => x.id === c.cover_design);
+        const plastic = siteConfig.plasticTypes.find((x) => x.id === c.plastic_type);
+        return (
+          <section key={c.key} className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="min-w-0 truncate text-lg font-bold">{c.child_name}</h3>
+              <EditLink
+                onClick={() => {
+                  setActiveChild(i);
+                  goTo(2);
+                }}
+                label={`Edit ${c.child_name}`}
+              />
+            </div>
+            <dl>
+              <Detail label="School">
+                {c.school_name}, Grade {c.grade}
+                {c.class_section && ` ${c.class_section}`}
+              </Detail>
+              <Detail label="Service">{c.service_type === 'full_package' ? 'Full package' : 'Covering only'}</Detail>
+              <Detail label="Book list">
+                <span className="flex flex-wrap gap-x-4 gap-y-1">
+                  {c.files.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileImage className="size-4 text-ink-400" aria-hidden /> {c.files.length} photo{c.files.length > 1 && 's'}
+                    </span>
+                  )}
+                  {items > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <ListChecks className="size-4 text-ink-400" aria-hidden /> {items} typed item{items > 1 && 's'}
+                    </span>
+                  )}
+                  {c.addons.length > 0 && <span>+ {c.addons.length} stationery extra{c.addons.length > 1 && 's'}</span>}
+                </span>
+              </Detail>
+              <Detail label="Cover">
+                {design?.name}, {plastic?.name.toLowerCase()} plastic
+                {c.cover_notes && <span className="block text-ink-500">{c.cover_notes}</span>}
+                <button
+                  type="button"
+                  className="mt-0.5 block text-sm font-bold text-brand-600 hover:underline"
+                  onClick={() => {
+                    setActiveChild(i);
+                    goTo(3);
+                  }}
+                >
+                  Change cover
+                </button>
+              </Detail>
+            </dl>
+          </section>
+        );
+      })}
+
+      <section className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+        <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
+          <Banknote className="size-5 text-ink-500" aria-hidden /> How will you pay?
+        </h3>
+        <ChoiceGroup
+          name="Payment method"
+          value={draft.payment_method}
+          onChange={(v) => setDraft({ payment_method: v })}
+          options={[
+            { value: 'cod', label: 'Cash on delivery', description: 'Pay when the books arrive.' },
+            { value: 'bank_transfer', label: 'Bank transfer', description: 'Transfer after you approve the quote, then upload the slip.' },
+          ]}
+        />
+        {draft.payment_method === 'bank_transfer' && (
+          <div className="mt-4">
+            <BankDetails />
+            <p className="mt-2 text-sm text-ink-500">Don’t transfer yet. The slip upload opens on your order page once your quote is ready.</p>
+          </div>
+        )}
+      </section>
+
+      <Alert tone="info" title="No payment needed right now">
+        We’ll review your list, send the exact quote, and start once you approve.
+      </Alert>
+
+      {accountBox}
+    </div>
+  );
+}
