@@ -514,7 +514,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_url    text;
   v_secret text;
@@ -540,7 +540,7 @@ begin
   end;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.orders_notify() from public;
 
