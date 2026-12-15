@@ -66,6 +66,26 @@ function layout(heading: string, body: string, button?: { href: string; label: s
   </div></body></html>`;
 }
 
+/** Plain-text copy of an email. Mail with no text part is more likely to be marked as spam. */
+function emailText(heading: string, body: string, button?: { href: string; label: string }, footer = CUSTOMER_FOOTER) {
+  const lines = (html: string) =>
+    plain(
+      html
+        .replace(/\s+/g, ' ')
+        .replace(/<\/td>\s*<td[^>]*>/gi, ': ')
+        .replace(/<\/tr>/gi, '\n')
+        .replace(/<\/(p|h1|div|table)>|<br\s*\/?>/gi, '\n\n'),
+    )
+      .split('\n')
+      .map((l) => l.trim())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  return [BUSINESS, lines(heading), lines(body), button ? `${button.label}: ${button.href}` : '', lines(footer)]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function quoteTable(o: Row) {
   const row = (label: string, value: string, bold = false) =>
     `<tr><td style="padding:6px 0;${bold ? 'font-weight:bold;color:#1c2554;border-top:1px solid #d9dcea' : ''}">${label}</td><td style="padding:6px 0;text-align:right;${bold ? 'font-weight:bold;color:#1c2554;border-top:1px solid #d9dcea' : ''}">${value}</td></tr>`;
@@ -86,6 +106,7 @@ async function emailCustomer(o: Row, subject: string, heading: string, body: str
     to,
     subject,
     html: layout(heading, body, { href: customerLink(o), label: buttonLabel }),
+    text: emailText(heading, body, { href: customerLink(o), label: buttonLabel }),
   });
   return `emailed ${to}`;
 }
@@ -102,6 +123,7 @@ async function alertAdmin(o: Row, title: string, detail: string) {
           to: ADMIN_EMAIL,
           subject: `${title}: ${o.order_code}`,
           html: layout(esc(`${title}: ${o.order_code}`), `<p>${esc(who)}</p><p>${detail}</p>`, { href: adminLink(o), label: 'Open in admin' }, ADMIN_FOOTER),
+          text: emailText(`${title}: ${o.order_code}`, `<p>${esc(who)}</p><p>${detail}</p>`, { href: adminLink(o), label: 'Open in admin' }, ADMIN_FOOTER),
         })
         .then(() => 'emailed admin'),
     );
