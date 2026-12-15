@@ -174,7 +174,7 @@ export default function AdminOrderDetail() {
         </Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-5">
           {/* Quote builder */}
           <Panel>

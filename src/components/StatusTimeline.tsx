@@ -63,7 +63,7 @@ export function StatusTimeline({ status, history, slot }: Props) {
                 </p>
                 {entry && (done || current) && <time className="text-sm text-ink-400">{dateTime(entry.created_at)}</time>}
               </div>
-              {current && <p className="text-[0.95rem] text-ink-500">{stage.customerHint}</p>}
+              {current && notes.length === 0 && <p className="text-[0.95rem] text-ink-500">{stage.customerHint}</p>}
               {(done || current) &&
                 notes.map((n, k) => (
                   <p key={k} className="mt-1 rounded-lg bg-paper px-3 py-2 text-[0.95rem] text-ink-700">

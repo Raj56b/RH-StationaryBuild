@@ -194,7 +194,7 @@ export default function OrderDetail() {
         </Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <Panel>
             <h2 className="mb-5 text-xl font-bold">Progress</h2>

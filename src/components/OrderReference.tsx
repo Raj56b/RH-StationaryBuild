@@ -25,7 +25,7 @@ export function DeliveryPanel({ order, showMap }: { order: OrderWithRelations; s
         <Detail label="Name">{d.full_name}</Detail>
         <Detail label="Phone">
           {d.phone_primary}
-          {d.phone_primary_whatsapp && <span className="ml-2 text-sm text-emerald-700">WhatsApp</span>}
+          {d.phone_primary_whatsapp && <span className="ml-2 text-sm whitespace-nowrap text-emerald-700">WhatsApp</span>}
           {d.phone_secondary && <span className="block">{d.phone_secondary}</span>}
         </Detail>
         <Detail label="Email">{d.email}</Detail>
