@@ -1,6 +1,7 @@
 import { ArrowRight, BadgeCheck, MessageCircle, Printer, Send } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DeliveryProofPanel } from '../../components/DeliveryProof';
 import { ChildPanel, DeliveryPanel } from '../../components/OrderReference';
 import { StatusBadge, StatusTimeline } from '../../components/StatusTimeline';
 import { Alert, Badge, Button, ButtonLink, Input, Panel, Select, Spinner, Textarea } from '../../components/ui';
@@ -28,6 +29,7 @@ export default function AdminOrderDetail() {
   const [target, setTarget] = useState<OrderStatus>('order_received');
   const [note, setNote] = useState('');
   const [revising, setRevising] = useState(false);
+  const [quoteJustSent, setQuoteJustSent] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +45,7 @@ export default function AdminOrderDetail() {
         });
         const paths = o.order_children.flatMap((c) => c.uploaded_files.map((f) => f.path));
         if (o.payment_slip_url) paths.push(o.payment_slip_url);
+        for (const f of o.delivery_proof ?? []) paths.push(f.path);
         setUrls(await signedUrls(paths));
       }
     } catch (e) {
@@ -123,8 +126,8 @@ export default function AdminOrderDetail() {
         if (e2) throw e2;
         setRevising(false);
       },
-      'Quote sent. Now tap “WhatsApp customer” to let them know.',
-    );
+      'Quote sent. The customer gets an email with the quote.',
+    ).then((ok) => setQuoteJustSent(ok));
 
   const setPayment = (payment_status: PaymentStatus) =>
     run(
@@ -167,6 +170,22 @@ export default function AdminOrderDetail() {
       </div>
 
       {flash && <Alert tone="success" className="mb-5">{flash}</Alert>}
+      {quoteJustSent && order.status === 'quote_sent' && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+          <p className="text-[0.95rem] text-emerald-950">
+            <strong>Now send it on WhatsApp.</strong> The quote message is ready. Tap the button, then tap Send in WhatsApp.
+          </p>
+          <a
+            href={waLink(d.phone_primary, waText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setQuoteJustSent(false)}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-bold text-white hover:bg-[#188548]"
+          >
+            <MessageCircle className="size-5" aria-hidden /> Send quote on WhatsApp
+          </a>
+        </div>
+      )}
       {error && <Alert tone="error" className="mb-5">{error}</Alert>}
       {order.change_request && order.status === 'order_received' && (
         <Alert tone="warn" title="Customer asked for changes" className="mb-5">
@@ -299,6 +318,10 @@ export default function AdminOrderDetail() {
               )}
             </div>
           </Panel>
+
+          {(['out_for_delivery', 'delivered'].includes(order.status) || order.delivery_proof?.length > 0) && (
+            <DeliveryProofPanel key={order.updated_at} order={order} urls={urls} admin onChanged={load} />
+          )}
 
           {order.order_children.map((c) => (
             <ChildPanel key={c.id} child={c} urls={urls} admin />

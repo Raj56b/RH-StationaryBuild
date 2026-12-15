@@ -56,12 +56,16 @@ create table if not exists public.orders (
   quote_total          numeric(12, 2),
   quote_notes          text,
   change_request       text,
+  delivery_proof       jsonb not null default '[]'::jsonb,
+  received_by          text,
   needed_by_date       date,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
 -- Added after first release; keeps older databases in step.
 alter table public.orders add column if not exists change_request text;
+alter table public.orders add column if not exists delivery_proof jsonb not null default '[]'::jsonb;
+alter table public.orders add column if not exists received_by text;
 create index if not exists orders_user_idx on public.orders (user_id);
 create index if not exists orders_status_idx on public.orders (status);
 
@@ -198,6 +202,8 @@ begin
     new.quote_delivery_cost := null;
     new.quote_notes         := null;
     new.change_request      := null;
+    new.delivery_proof      := '[]'::jsonb;
+    new.received_by         := null;
   end if;
 
   if new.quote_items_cost is not null or new.quote_covering_cost is not null or new.quote_delivery_cost is not null then
@@ -478,6 +484,11 @@ create policy "order-uploads: insert own folder" on storage.objects
   for insert to authenticated with check (
     bucket_id = 'order-uploads' and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- Admins add delivery-proof photos into the customer's folder, so the customer can see them too.
+drop policy if exists "order-uploads: admin insert" on storage.objects;
+create policy "order-uploads: admin insert" on storage.objects
+  for insert to authenticated with check (bucket_id = 'order-uploads' and public.is_admin());
 
 drop policy if exists "order-uploads: read own or admin" on storage.objects;
 create policy "order-uploads: read own or admin" on storage.objects

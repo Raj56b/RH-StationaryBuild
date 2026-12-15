@@ -1,6 +1,7 @@
 import { CheckCircle2, MessageCircle, MessageSquareWarning, Receipt, RotateCcw, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { DeliveryProofPanel } from '../components/DeliveryProof';
 import { ChildPanel, DeliveryPanel } from '../components/OrderReference';
 import { StatusBadge, StatusTimeline } from '../components/StatusTimeline';
 import { Alert, Badge, Button, ButtonLink, Panel, Spinner, Textarea } from '../components/ui';
@@ -59,6 +60,7 @@ export default function OrderDetail() {
       if (o) {
         const paths = o.order_children.flatMap((c) => c.uploaded_files.map((f) => f.path));
         if (o.payment_slip_url) paths.push(o.payment_slip_url);
+        for (const f of o.delivery_proof ?? []) paths.push(f.path);
         setUrls(await signedUrls(paths));
       }
     } catch (e) {
@@ -125,11 +127,11 @@ export default function OrderDetail() {
       <QuoteBreakdown order={order} />
       {order.status === 'quote_sent' && (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button size="lg" className="flex-1" loading={busy === 'approve'} onClick={() => respond(true)} icon={<CheckCircle2 className="size-5" aria-hidden />}>
+          <div className="flex flex-wrap gap-2">
+            <Button size="lg" className="flex-1 basis-56" loading={busy === 'approve'} onClick={() => respond(true)} icon={<CheckCircle2 className="size-5" aria-hidden />}>
               Approve quote
             </Button>
-            <Button size="lg" variant="secondary" className="flex-1" onClick={() => setShowChanges((s) => !s)} icon={<MessageSquareWarning className="size-5" aria-hidden />}>
+            <Button size="lg" variant="secondary" className="flex-1 basis-56" onClick={() => setShowChanges((s) => !s)} icon={<MessageSquareWarning className="size-5" aria-hidden />}>
               Request changes
             </Button>
           </div>
@@ -246,6 +248,7 @@ export default function OrderDetail() {
             )}
           </Panel>
 
+          <DeliveryProofPanel order={order} urls={urls} />
           <DeliveryPanel order={order} />
         </div>
       </div>

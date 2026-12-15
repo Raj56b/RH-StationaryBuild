@@ -64,7 +64,7 @@ export const siteConfig = {
   businessName: 'BookReady',
   tagline: 'School books bought, covered, labelled and delivered.',
   /** Shown in the footer. */
-  serviceArea: 'Colombo & suburbs',
+  serviceArea: 'Galle & suburbs',
 
   /** Currency shown before amounts, e.g. "LKR 4,500.00". */
   currencySymbol: 'LKR',
@@ -100,6 +100,42 @@ export const siteConfig = {
     'Glue/Scissors',
     'Lunch Box/Water Bottle',
   ],
+
+  /** Suggestions in the "Type items" list. Customers can still type anything. */
+  itemSuggestions: [
+    'Exercise book, single rule, 80 pages',
+    'Exercise book, single rule, 120 pages',
+    'Exercise book, square rule, 80 pages',
+    'Exercise book, square rule, 120 pages',
+    'CR book, 120 pages',
+    'CR book, 200 pages',
+    'CR book, 300 pages',
+    'Drawing book',
+    'Graph book',
+    'Music book',
+    'Atlas',
+    'English dictionary',
+    'Mathematics textbook',
+    'Science textbook',
+    'English textbook',
+    'Sinhala textbook',
+    'Tamil textbook',
+    'Religion textbook',
+    'History textbook',
+    'Geography textbook',
+    'Health & PE textbook',
+    'ICT textbook',
+    'Mathematical instrument box',
+    'Pencil box',
+    'Ruler, 30 cm',
+    'Crayons',
+    'Water colours',
+    'Glue stick',
+    'Calculator',
+  ],
+
+  /** Brand suggestions for typed items. */
+  brandSuggestions: ['Any brand', 'Atlas', 'Promate', 'Richard', 'Nataraj', 'Faber-Castell', 'Staedtler', 'Camlin', 'Maped', 'Deli'],
 
   /** Max upload size per file, in MB. Keep in sync with the bucket limit in supabase/schema.sql. */
   maxUploadMb: 5,

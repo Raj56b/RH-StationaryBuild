@@ -114,6 +114,9 @@ export interface Order {
   quote_total: number | null;
   quote_notes: string | null;
   change_request: string | null;
+  /** Photos of the signed delivery note or handover, added by the admin. */
+  delivery_proof: UploadedFile[];
+  received_by: string | null;
   needed_by_date: string | null;
   created_at: string;
   updated_at: string;

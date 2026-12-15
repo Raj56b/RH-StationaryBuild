@@ -129,20 +129,79 @@ Everything business-specific lives in one file: [`src/config/siteConfig.ts`](src
 | `bankTransfer` | Bank name, branch, account name and number shown to bank-transfer customers |
 | `coverDesigns`, `plasticTypes` | Names and descriptions of cover styles and plastic options |
 | `stationeryAddons` | The tappable extras in step 2 of the order form |
+| `itemSuggestions`, `brandSuggestions` | Dropdown suggestions when a parent types items instead of uploading a photo |
 
 Commit and push. The site redeploys automatically.
+
+## 7. Email and WhatsApp notifications
+
+Once this is set up, the site sends these messages by itself:
+
+| When | Who is told | How |
+| --- | --- | --- |
+| A customer places an order | Customer, and you | Email to the customer; email + WhatsApp to you |
+| You send or revise a quote | Customer | Email with the full quote and an **Approve** button |
+| The customer approves, asks for changes or uploads a slip | You | Email + WhatsApp |
+| The order goes out for delivery, is delivered or cancelled | Customer | Email |
+
+WhatsApp messages **to customers** stay one tap: after **Send quote**, a green **Send quote on WhatsApp** button appears with the message ready. Fully automatic WhatsApp to customers needs Meta's paid WhatsApp Business API.
+
+Emails go out from your Gmail account (free, up to about 500 a day). Your own WhatsApp alerts use [CallMeBot](https://www.callmebot.com/), a free service that can only message your own number.
+
+### a. Get a Gmail app password
+
+1. Your Google account needs 2-Step Verification turned on.
+2. Open <https://myaccount.google.com/apppasswords>, create one named `BookReady`, and copy the 16-letter password.
+
+### b. Get a CallMeBot key for WhatsApp alerts
+
+Open the WhatsApp page on [callmebot.com](https://www.callmebot.com/blog/free-api-whatsapp-messages/) and follow its steps: save their number in your phone and send them the activation message from **your** WhatsApp. They reply with your `apikey`.
+
+### c. Deploy the function
+
+1. Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Name it `notify`. Replace the sample code with everything in [`supabase/functions/notify/index.ts`](supabase/functions/notify/index.ts), then **Deploy**.
+3. Open the function's settings and turn **off** JWT verification ("Verify JWT" / "Enforce JWT verification"). The function checks its own secret instead.
+
+### d. Add the secrets
+
+Supabase → **Edge Functions** → **Secrets**. Add:
+
+| Name | Value |
+| --- | --- |
+| `GMAIL_USER` | your Gmail address, e.g. `rajeewa56b@gmail.com` |
+| `GMAIL_APP_PASSWORD` | the app password from step a |
+| `ADMIN_EMAIL` | where your alerts go (can be the same Gmail) |
+| `CALLMEBOT_PHONE` | your WhatsApp number with country code, e.g. `94777280210` |
+| `CALLMEBOT_APIKEY` | the key from step b |
+| `WEBHOOK_SECRET` | any long random text you make up, e.g. 30 letters and numbers |
+| `SITE_URL` | `https://<user>.github.io/<repo>/` |
+
+Leave out the two `CALLMEBOT_` secrets if you only want email.
+
+### e. Connect it to orders
+
+Supabase → **Database** → **Webhooks** (or **Integrations → Database Webhooks**) → **Create a new hook**:
+
+- **Name:** `notify-orders`
+- **Table:** `orders`, **Events:** Insert and Update
+- **Type:** Supabase Edge Functions, function `notify`, method `POST`, timeout `10000` ms
+- **HTTP headers:** add `x-webhook-secret` with the same value as your `WEBHOOK_SECRET`
+
+Test it by placing an order. You should get the alerts within a few seconds. If nothing arrives, open **Edge Functions → notify → Logs**; each order shows what was sent or why it failed.
 
 ---
 
 ## Day-to-day use
 
 1. A parent places an order. It appears in **Admin** under **Pending quote**.
-2. Open it, check the book-list photos, fill in the **Quote** and press **Send quote**.
-3. Press **WhatsApp customer**. A polite message with the quote and a tracking link opens in your own WhatsApp, ready to send.
+2. Open it, check the book-list photos, fill in the **Quote** and press **Send quote**. The customer gets an email (step 7).
+3. Press **Send quote on WhatsApp**. The quote message opens in your own WhatsApp, ready to send.
 4. The parent taps **Approve quote** (or **Request changes**) on their order page.
 5. Move the order along with **Move to …**. Add a note if the customer should see one.
 6. Press **Print labels** for a ready-to-print A4 sheet of name stickers.
 7. For bank transfers, check the uploaded slip and press **Mark as paid**.
+8. At handover, open the order on your phone. Under **Proof of delivery**, tap **Take photo** to photograph the signed delivery note (or the package with whoever took it), and fill in **Received by**. Then move the order to **Delivered**.
 
 ## Troubleshooting
 

@@ -16,14 +16,15 @@ function EditLink({ onClick, label }: { onClick: () => void; label: string }) {
 export function BankDetails() {
   const b = siteConfig.bankTransfer;
   return (
-    <dl className="rounded-xl bg-paper px-4 py-3">
+    <dl className="rounded-xl bg-brand-50 px-4 py-3 ring-2 ring-brand-200">
+      <p className="mb-1 font-bold text-ink-800">Our bank account</p>
       <Detail label="Bank">{b.bankName}</Detail>
       <Detail label="Branch">{b.branch}</Detail>
       {b.accountName && <Detail label="Account name">{b.accountName}</Detail>}
       <Detail label="Account no.">
         <span className="font-bold tracking-wide">{b.accountNumber}</span>
       </Detail>
-      <p className="mt-1 text-sm text-ink-500">{b.referenceHint}</p>
+      <p className="mt-2 text-sm font-bold text-ink-700">{b.referenceHint}</p>
     </dl>
   );
 }
@@ -125,9 +126,12 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
           ]}
         />
         {draft.payment_method === 'bank_transfer' && (
-          <div className="mt-4">
+          <div className="mt-4 space-y-3">
+            <Alert tone="warn" title="Don’t transfer any money yet">
+              First we check your list and send you the exact quote. Once you approve it, pay the quoted total to the account below and upload the
+              slip on your order page.
+            </Alert>
             <BankDetails />
-            <p className="mt-2 text-sm text-ink-500">Don’t transfer yet. The slip upload opens on your order page once your quote is ready.</p>
           </div>
         )}
       </section>

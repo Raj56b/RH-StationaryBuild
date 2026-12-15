@@ -125,7 +125,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
             <h3 className="mb-3 text-xl font-bold">Protective plastic</h3>
             <ChoiceGroup
               name="Protective plastic"
-              columns={3}
+              columns={1}
               value={child.plastic_type}
               onChange={(v) => setChild(idx, { plastic_type: v })}
               options={siteConfig.plasticTypes.map((p) => ({ value: p.id, label: p.name, description: p.description }))}

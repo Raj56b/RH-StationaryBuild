@@ -1,4 +1,5 @@
 import { BookOpen, ChevronDown, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { useId } from 'react';
 import { FileUploader } from '../../components/FileUploader';
 import { Alert, Button, ChoiceGroup, Input, Pill, Textarea, cx } from '../../components/ui';
 import { siteConfig } from '../../config/siteConfig';
@@ -6,49 +7,77 @@ import type { ChildDraft } from '../../lib/orders';
 import type { ManualItem, SavedChild } from '../../lib/types';
 import type { StepProps } from './shared';
 
+const fieldClass =
+  'w-full min-w-0 rounded-lg bg-white px-3 py-2.5 ring-1 ring-ink-200 placeholder:text-ink-300 focus:ring-2 focus:ring-brand-500 focus:outline-none';
+
 function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (items: ManualItem[]) => void }) {
+  const listId = useId();
   const update = (i: number, patch: Partial<ManualItem>) => onChange(items.map((it, k) => (k === i ? { ...it, ...patch } : it)));
   return (
     <div>
+      {/* Suggestions show as a dropdown; anything else can still be typed. */}
+      <datalist id={`${listId}-items`}>
+        {siteConfig.itemSuggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <datalist id={`${listId}-brands`}>
+        {siteConfig.brandSuggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+
       {items.length > 0 && (
-        <ul className="mb-3 space-y-2">
-          {items.map((it, i) => (
-            <li key={i} className="grid grid-cols-[1fr_4.5rem_auto] gap-2 rounded-xl bg-paper/70 p-2 sm:grid-cols-[1.4fr_4.5rem_1fr_auto]">
-              <input
-                aria-label={`Item ${i + 1} name`}
-                className="min-w-0 rounded-lg bg-white px-3 py-2 ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"
-                placeholder="Book or item name"
-                value={it.name}
-                onChange={(e) => update(i, { name: e.target.value })}
-                autoFocus={i === items.length - 1 && !it.name}
-              />
-              <input
-                aria-label={`Item ${i + 1} quantity`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                className="rounded-lg bg-white px-3 py-2 text-center ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none"
-                value={it.qty}
-                onChange={(e) => update(i, { qty: Math.max(1, Number(e.target.value) || 1) })}
-              />
-              <input
-                aria-label={`Item ${i + 1} brand or notes`}
-                className="col-span-2 row-start-2 min-w-0 rounded-lg bg-white px-3 py-2 ring-1 ring-ink-200 focus:ring-2 focus:ring-brand-500 focus:outline-none sm:col-span-1 sm:row-start-auto"
-                placeholder="Brand / notes"
-                value={it.notes}
-                onChange={(e) => update(i, { notes: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => onChange(items.filter((_, k) => k !== i))}
-                className="col-start-3 row-start-1 flex size-10 items-center justify-center rounded-lg text-ink-400 hover:bg-white hover:text-rose-600 sm:col-start-auto"
-                aria-label={`Remove item ${i + 1}`}
+        <>
+          <div className="mb-1.5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem] gap-2 px-2 text-sm font-bold text-ink-500 sm:grid">
+            <span>Book or item</span>
+            <span>Brand / notes</span>
+            <span className="text-center">Qty</span>
+          </div>
+          <ul className="mb-3 space-y-2">
+            {items.map((it, i) => (
+              <li
+                key={i}
+                className="grid grid-cols-[minmax(0,1fr)_5rem_2.5rem] gap-2 rounded-xl bg-paper/70 p-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem]"
               >
-                <Trash2 className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                <input
+                  aria-label={`Item ${i + 1} name`}
+                  list={`${listId}-items`}
+                  className={cx(fieldClass, 'col-span-2 col-start-1 row-start-1 sm:col-span-1')}
+                  placeholder="Pick or type a book or item"
+                  value={it.name}
+                  onChange={(e) => update(i, { name: e.target.value })}
+                  autoFocus={i === items.length - 1 && !it.name}
+                />
+                <input
+                  aria-label={`Item ${i + 1} brand or notes`}
+                  list={`${listId}-brands`}
+                  className={cx(fieldClass, 'col-start-1 row-start-2 sm:col-start-2 sm:row-start-1')}
+                  placeholder="Brand or notes"
+                  value={it.notes}
+                  onChange={(e) => update(i, { notes: e.target.value })}
+                />
+                <input
+                  aria-label={`Item ${i + 1} quantity`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  className={cx(fieldClass, 'col-start-2 row-start-2 text-center sm:col-start-3 sm:row-start-1')}
+                  value={it.qty}
+                  onChange={(e) => update(i, { qty: Math.max(1, Number(e.target.value) || 1) })}
+                />
+                <button
+                  type="button"
+                  onClick={() => onChange(items.filter((_, k) => k !== i))}
+                  className="col-start-3 row-start-1 flex size-10 items-center justify-center self-center rounded-lg text-ink-400 hover:bg-white hover:text-rose-600 sm:col-start-4"
+                  aria-label={`Remove item ${i + 1}`}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => onChange([...items, { name: '', qty: 1, notes: '' }])}>
         {items.length ? 'Add another item' : 'Type items instead'}
