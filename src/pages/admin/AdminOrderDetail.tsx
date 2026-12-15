@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AdminDeliveryPanel } from '../../components/DeliveryProof';
 import { ChildPanel, DeliveryPanel } from '../../components/OrderReference';
 import { StatusBadge, StatusTimeline } from '../../components/StatusTimeline';
-import { Alert, Badge, Button, ButtonLink, Input, Panel, Select, Spinner, Textarea } from '../../components/ui';
+import { Alert, Badge, Button, ButtonLink, Input, Panel, Select, Spinner, Textarea, cx } from '../../components/ui';
 import { siteConfig } from '../../config/siteConfig';
 import { isPdf, signedUrls } from '../../lib/files';
 import { joinNames, money, shortDate } from '../../lib/format';
@@ -97,6 +97,9 @@ export default function AdminOrderDetail() {
     );
 
   const d = order.delivery_details;
+  // While pricing, the book list comes first: beside the quote on desktop, above it on a phone.
+  const pricing = order.status === 'order_received';
+  const childPanels = order.order_children.map((c) => <ChildPanel key={c.id} child={c} urls={urls} admin />);
   const childNames = joinNames(order.order_children.map((c) => c.child_name.split(' ')[0]));
   const total = (num(quote.items) ?? 0) + (num(quote.covering) ?? 0) + (num(quote.delivery) ?? 0);
   const trackUrl = `${window.location.origin}${window.location.pathname}#/orders/${order.id}`;
@@ -194,8 +197,10 @@ export default function AdminOrderDetail() {
         </Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="space-y-5">
+      <div className={cx('grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]', pricing && 'lg:grid-rows-[auto_1fr]')}>
+        {pricing && <div className="space-y-5 lg:col-start-2 lg:row-start-1">{childPanels}</div>}
+
+        <div className={cx('space-y-5', pricing && 'lg:col-start-1 lg:row-span-2 lg:row-start-1')}>
           {/* Quote builder */}
           <Panel>
             <h2 className="mb-4 text-xl font-bold">Quote</h2>
@@ -280,7 +285,7 @@ export default function AdminOrderDetail() {
           </Panel>
         </div>
 
-        <div className="space-y-5">
+        <div className={cx('space-y-5', pricing && 'self-start lg:col-start-2 lg:row-start-2')}>
           <DeliveryPanel order={order} showMap />
 
           <Panel>
@@ -324,9 +329,7 @@ export default function AdminOrderDetail() {
             <AdminDeliveryPanel key={order.updated_at} order={order} urls={urls} onChanged={load} />
           )}
 
-          {order.order_children.map((c) => (
-            <ChildPanel key={c.id} child={c} urls={urls} admin />
-          ))}
+          {!pricing && childPanels}
         </div>
       </div>
     </div>
