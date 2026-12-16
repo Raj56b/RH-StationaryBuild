@@ -37,7 +37,7 @@ export default function ResetPassword() {
           Request a new link from the sign-in page and open it on this device.
         </Alert>
       ) : (
-        <form onSubmit={submit} className="space-y-4 rounded-2xl bg-night-850 p-6 ring-1 ring-white/8">
+        <form onSubmit={submit} className="space-y-6 rounded-2xl bg-night-850 p-6 ring-1 ring-white/8">
           <Input label="New password" type="password" autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required />
           <Input label="Type it again" type="password" autoComplete="new-password" minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           {error && <Alert tone="error">{error}</Alert>}

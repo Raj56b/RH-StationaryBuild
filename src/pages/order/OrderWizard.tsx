@@ -337,7 +337,7 @@ export default function OrderWizard() {
       )}
 
       {/* Progress */}
-      <nav aria-label="Order progress" className="mb-8">
+      <nav aria-label="Order progress" className="mb-10">
         <p className="text-sm font-medium text-ink-300">
           Step {shownStep} of {STEPS.length}
         </p>

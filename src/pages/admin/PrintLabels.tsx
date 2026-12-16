@@ -101,14 +101,14 @@ export default function PrintLabels() {
         </p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {sheets.map((s, i) => (
-            <div key={s.child.id} className="card p-4">
+            <div key={s.child.id} className="card p-5">
               <p className="font-medium text-white">{s.child.child_name}</p>
-              <p className="mb-3 text-sm text-ink-300">
+              <p className="mb-5 text-sm text-ink-300">
                 {s.child.label_subject_mode === 'preprint' ? 'Parent asked for printed subjects' : 'Parent asked for a blank subject line'}
               </p>
               <Textarea label="Subjects" rows={5} value={s.subjects} onChange={(e) => update(i, { subjects: e.target.value })} placeholder={'Mathematics\nScience\nEnglish'} />
               <Input
-                wrapClassName="mt-3"
+                wrapClassName="mt-6"
                 label="Blank labels"
                 type="number"
                 min={0}

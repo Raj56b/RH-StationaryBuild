@@ -140,11 +140,11 @@ export function CustomerDeliveryConfirm({ order, onConfirmed }: { order: OrderWi
       <h2 className="mb-1 flex items-center gap-2 text-xl font-medium">
         <PackageCheck className="size-6 text-emerald-400" aria-hidden /> Got your books?
       </h2>
-      <p className="mb-4 text-ink-200">
+      <p className="mb-5 text-ink-200">
         When our delivery person hands you the package, sign below and tap <strong>Confirm</strong>. This is your receipt. Please only confirm once the books are in your hands.
       </p>
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Input label="Received by" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" />
         <SignaturePad busy={busy} saveLabel="Confirm I received my order" onSave={confirm} />
         {error && <Alert tone="error">{error}</Alert>}
@@ -152,7 +152,7 @@ export function CustomerDeliveryConfirm({ order, onConfirmed }: { order: OrderWi
 
       {code && (
         <>
-          <div className="my-5 flex items-center gap-3 text-sm font-medium text-ink-300" aria-hidden>
+          <div className="my-6 flex items-center gap-3 text-sm font-medium text-ink-300" aria-hidden>
             <span className="h-px flex-1 bg-white/12" /> or <span className="h-px flex-1 bg-white/12" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-500/10 p-4 ring-2 ring-brand-400/35 sm:p-5">
@@ -261,7 +261,7 @@ export function DeliveryRecordPanel({ order, urls }: { order: OrderWithRelations
   if (order.status !== 'delivered' && !order.delivery_confirmed_at && !photos.length) return null;
   return (
     <Panel>
-      <h2 className="mb-3 flex items-center gap-2 text-xl font-medium">
+      <h2 className="mb-5 flex items-center gap-2 text-xl font-medium">
         <PackageCheck className="size-5 text-emerald-400" aria-hidden /> Proof of delivery
       </h2>
       <div className="space-y-4">
@@ -345,11 +345,11 @@ export function AdminDeliveryPanel({ order, urls, onChanged }: { order: OrderWit
 
   return (
     <Panel>
-      <h2 className="mb-3 flex items-center gap-2 text-xl font-medium">
+      <h2 className="mb-5 flex items-center gap-2 text-xl font-medium">
         <PackageCheck className="size-5 text-emerald-400" aria-hidden /> Proof of delivery
       </h2>
 
-      <div className="space-y-5">
+      <div className="space-y-7">
         {waiting && (
           <>
             <div className="rounded-xl bg-brand-500/10 p-4 ring-1 ring-brand-400/35">
@@ -365,7 +365,7 @@ export function AdminDeliveryPanel({ order, urls, onChanged }: { order: OrderWit
             <div className="space-y-3">
               <p className="font-medium text-white">Customer can’t sign on their phone?</p>
               <p className="-mt-2 text-[0.95rem] text-ink-200">Ask for the 4-digit code on their order page and enter it here.</p>
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+              <div className="grid gap-x-4 gap-y-6 sm:grid-cols-[minmax(0,1fr)_9rem]">
                 <Input label="Received by" optional placeholder={order.delivery_details.full_name} value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
                 <Input
                   label="Delivery code"

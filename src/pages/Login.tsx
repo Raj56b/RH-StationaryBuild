@@ -81,7 +81,7 @@ export default function Login() {
         {mode !== 'forgot' && (
           <>
             <GoogleButton nextPath={next} onError={setError} />
-            <div className="my-5 flex items-center gap-3 text-sm text-ink-300">
+            <div className="my-6 flex items-center gap-3 text-sm text-ink-300">
               <span className="h-px flex-1 bg-white/8" />
               or with email
               <span className="h-px flex-1 bg-white/8" />
@@ -89,7 +89,7 @@ export default function Login() {
           </>
         )}
 
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-6">
           <Input label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           {mode !== 'forgot' && (
             <Input
@@ -110,7 +110,7 @@ export default function Login() {
           </Button>
         </form>
 
-        <div className="mt-5 flex flex-wrap justify-between gap-2 text-[0.95rem]">
+        <div className="mt-6 flex flex-wrap justify-between gap-2 text-[0.95rem]">
           {mode === 'signin' ? (
             <>
               <button type="button" className="font-medium text-brand-300 hover:underline" onClick={() => setMode('forgot')}>

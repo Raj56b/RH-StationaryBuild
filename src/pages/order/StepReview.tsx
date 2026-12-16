@@ -32,9 +32,9 @@ export function BankDetails() {
 export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }: StepProps & { accountBox: ReactNode }) {
   const d = draft.delivery;
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
-        <div className="mb-2 flex items-center justify-between">
+    <div className="space-y-7">
+      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8 sm:p-6">
+        <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-lg font-medium">
             <Truck className="size-5 text-ink-200" aria-hidden /> Delivery
           </h3>
@@ -61,8 +61,8 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
         const design = siteConfig.coverDesigns.find((x) => x.id === c.cover_design);
         const plastic = siteConfig.plasticTypes.find((x) => x.id === c.plastic_type);
         return (
-          <section key={c.key} className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
-            <div className="mb-2 flex items-center justify-between gap-3">
+          <section key={c.key} className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className="min-w-0 truncate text-lg font-medium">{c.child_name}</h3>
               <EditLink
                 onClick={() => {
@@ -112,8 +112,8 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
         );
       })}
 
-      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
-        <h3 className="mb-3 flex items-center gap-2 text-lg font-medium">
+      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8 sm:p-6">
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-medium">
           <Banknote className="size-5 text-ink-200" aria-hidden /> How will you pay?
         </h3>
         <ChoiceGroup
@@ -126,7 +126,7 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
           ]}
         />
         {draft.payment_method === 'bank_transfer' && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-5 space-y-4">
             <Alert tone="warn" title="Don’t transfer any money yet">
               First we check your list and send you the exact quote. Once you approve it, pay the quoted total to the account below and upload the
               slip on your order page.

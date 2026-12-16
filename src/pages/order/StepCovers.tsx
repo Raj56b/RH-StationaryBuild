@@ -63,7 +63,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
         </div>
       )}
 
-      <div className="grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
+      <div className="grid gap-10 md:grid-cols-[minmax(0,300px)_1fr]">
         {/* Live preview */}
         <div className="md:sticky md:top-24 md:self-start">
           <div className="mx-auto max-w-[260px] md:max-w-none">
@@ -79,9 +79,9 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           )}
         </div>
 
-        <div className="space-y-8">
+        <div className="form-sections">
           <div>
-            <h3 className="mb-3 text-xl font-medium">Cover style</h3>
+            <h3 className="mb-4 text-xl font-medium">Cover style</h3>
             <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Cover style">
               {siteConfig.coverDesigns.map((d) => {
                 const active = child.cover_design === d.id;
@@ -122,7 +122,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           </div>
 
           <div>
-            <h3 className="mb-3 text-xl font-medium">Protective plastic</h3>
+            <h3 className="mb-4 text-xl font-medium">Protective plastic</h3>
             <ChoiceGroup
               name="Protective plastic"
               columns={1}
@@ -133,7 +133,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           </div>
 
           <div>
-            <h3 className="mb-3 text-xl font-medium">Subject line on labels</h3>
+            <h3 className="mb-4 text-xl font-medium">Subject line on labels</h3>
             <ChoiceGroup
               name="Subject line on labels"
               value={child.label_subject_mode}

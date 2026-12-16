@@ -14,7 +14,7 @@ function ChildEditor({ initial, onSave, onCancel }: { initial: ChildForm; onSave
   const set = (k: keyof ChildForm) => (e: { target: { value: string } }) => setC((x) => ({ ...x, [k]: e.target.value }));
   return (
     <form
-      className="grid gap-3 rounded-xl bg-night-900 p-4 sm:grid-cols-2"
+      className="grid gap-x-5 gap-y-6 rounded-xl bg-night-900 p-5 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -27,7 +27,7 @@ function ChildEditor({ initial, onSave, onCancel }: { initial: ChildForm; onSave
       <Input label="Grade" value={c.grade ?? ''} onChange={set('grade')} />
       <Input label="Class / section" optional value={c.class_section ?? ''} onChange={set('class_section')} />
       <Input label="Admission / index no." optional value={c.index_number ?? ''} onChange={set('index_number')} />
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2 pt-1 sm:col-span-2">
         <Button type="submit" loading={busy}>
           Save child
         </Button>
@@ -116,21 +116,21 @@ export default function Profile() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <PageHeader title="Family profile" subtitle="Saved from your orders. Change anything here and the next order fills in by itself." />
 
-      <div className="space-y-6">
+      <div className="space-y-7">
         <Panel>
-          <h2 className="mb-4 text-xl font-medium">Parent & delivery</h2>
-          <form onSubmit={saveProfile} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <h2 className="mb-6 text-xl font-medium">Parent & delivery</h2>
+          <form onSubmit={saveProfile} className="space-y-6">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Input label="Full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
               <Input label="Email" value={profile?.email ?? user?.email ?? ''} disabled hint="Your sign-in email." />
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <Input label="Phone number" type="tel" value={form.phone_primary} onChange={(e) => setForm({ ...form, phone_primary: e.target.value })} />
                 <Toggle checked={form.phone_primary_whatsapp} onChange={(v) => setForm({ ...form, phone_primary_whatsapp: v })} label="Available on WhatsApp" />
               </div>
               <Input label="Second phone number" optional type="tel" value={form.phone_secondary} onChange={(e) => setForm({ ...form, phone_secondary: e.target.value })} />
             </div>
             <Textarea label="Delivery address" rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Input label="City or area" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
               <Input label="Landmark or Google Maps link" optional value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
             </div>
@@ -142,7 +142,7 @@ export default function Profile() {
         </Panel>
 
         <Panel>
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mb-6 flex items-center justify-between gap-3">
             <h2 className="text-xl font-medium">Saved children</h2>
             {editing !== 'new' && (
               <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>
@@ -151,7 +151,7 @@ export default function Profile() {
             )}
           </div>
           {editing === 'new' && (
-            <div className="mb-4">
+            <div className="mb-6">
               <ChildEditor initial={blankChild} onSave={(c) => saveChild('new', c)} onCancel={() => setEditing(null)} />
             </div>
           )}
@@ -162,7 +162,7 @@ export default function Profile() {
           ) : (
             <ul className="divide-y divide-white/8">
               {children?.map((c) => (
-                <li key={c.id} className="py-3">
+                <li key={c.id} className="py-4">
                   {editing === c.id ? (
                     <ChildEditor initial={c} onSave={(v) => saveChild(c.id, v)} onCancel={() => setEditing(null)} />
                   ) : (

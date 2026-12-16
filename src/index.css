@@ -763,3 +763,18 @@
     opacity: 1;
   }
 }
+
+/* Form sections: roomy gaps with a hairline between them (order steps, child card). */
+@layer components {
+  .form-sections > * + * {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+  }
+  @media (min-width: 40rem) {
+    .form-sections > * + * {
+      margin-top: 2.5rem;
+      padding-top: 2.5rem;
+    }
+  }
+}

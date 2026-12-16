@@ -83,17 +83,17 @@ interface FieldShellProps {
 function FieldShell({ label, hint, error, optional, id, children, className }: FieldShellProps) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.95rem] font-medium text-white">
+      <label htmlFor={id} className="mb-2 flex items-baseline justify-between gap-2 text-[0.95rem] font-medium text-white">
         <span>{label}</span>
         {optional && <span className="text-sm font-normal text-ink-300">Optional</span>}
       </label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-sm text-rose-300" role="alert">
+        <p className="mt-2 text-sm text-rose-300" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-sm text-ink-300">{hint}</p>
+        <p className="mt-2 text-sm text-ink-300">{hint}</p>
       ) : null}
     </div>
   );

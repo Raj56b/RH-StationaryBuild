@@ -210,10 +210,10 @@ export default function OrderDetail() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
           <Panel>
-            <h2 className="mb-5 text-xl font-medium">Progress</h2>
+            <h2 className="mb-6 text-xl font-medium">Progress</h2>
             <StatusTimeline status={order.status} history={order.order_status_history} slot={{ quote_sent: quoteSlot }} />
           </Panel>
 
@@ -222,9 +222,9 @@ export default function OrderDetail() {
           ))}
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-6">
           <Panel>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-xl font-medium">
                 <Receipt className="size-5 text-ink-200" aria-hidden /> Payment
               </h2>
@@ -234,7 +234,7 @@ export default function OrderDetail() {
             {quoteVisible && <p className="mt-1 text-2xl font-semibold tabular-nums">{money(order.quote_total)}</p>}
 
             {order.payment_method === 'bank_transfer' && (
-              <div className="mt-4 space-y-4">
+              <div className="mt-5 space-y-5">
                 <BankDetails />
                 {canSlip ? (
                   <div>

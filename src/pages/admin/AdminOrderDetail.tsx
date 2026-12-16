@@ -216,13 +216,13 @@ export default function AdminOrderDetail() {
         </div>
       )}
 
-      <div className={cx('grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]', pricing && 'lg:grid-rows-[auto_1fr]')}>
-        {pricing && <div className="space-y-5 lg:col-start-2 lg:row-start-1">{childPanels}</div>}
+      <div className={cx('grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]', pricing && 'lg:grid-rows-[auto_1fr]')}>
+        {pricing && <div className="space-y-6 lg:col-start-2 lg:row-start-1">{childPanels}</div>}
 
-        <div className={cx('space-y-5', pricing && 'lg:col-start-1 lg:row-span-2 lg:row-start-1')}>
+        <div className={cx('space-y-6', pricing && 'lg:col-start-1 lg:row-span-2 lg:row-start-1')}>
           {/* Quote builder */}
           <Panel>
-            <h2 className="mb-4 text-xl font-medium">Quote</h2>
+            <h2 className="mb-5 text-xl font-medium">Quote</h2>
             {order.quote_total !== null && order.status !== 'order_received' && !revising ? (
               <div className="space-y-3">
                 <QuoteBreakdown order={order} />
@@ -236,8 +236,8 @@ export default function AdminOrderDetail() {
                 )}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-6">
+                <div className="grid gap-x-4 gap-y-6 sm:grid-cols-3">
                   <Input label="Books & stationery" type="number" inputMode="decimal" min={0} value={quote.items} onChange={(e) => setQuote({ ...quote, items: e.target.value })} />
                   <Input label="Covering & labels" type="number" inputMode="decimal" min={0} value={quote.covering} onChange={(e) => setQuote({ ...quote, covering: e.target.value })} />
                   <Input label="Delivery" type="number" inputMode="decimal" min={0} value={quote.delivery} onChange={(e) => setQuote({ ...quote, delivery: e.target.value })} />
@@ -256,14 +256,14 @@ export default function AdminOrderDetail() {
 
           {/* Status updater */}
           <Panel>
-            <h2 className="mb-4 text-xl font-medium">Update status</h2>
+            <h2 className="mb-5 text-xl font-medium">Update status</h2>
             {next === 'quote_sent' && order.quote_total === null ? (
-              <p className="mb-4 rounded-xl bg-night-900 px-4 py-3 text-[0.95rem] text-ink-200">
+              <p className="mb-6 rounded-xl bg-night-900 px-4 py-3 text-[0.95rem] text-ink-200">
                 Next step: fill in the quote above and tap <strong>Send quote</strong>. The customer can then approve it.
               </p>
             ) : next && order.status !== 'cancelled' && (
               <Button
-                className="mb-4 w-full"
+                className="mb-6 w-full"
                 size="lg"
                 loading={busy === 'advance'}
                 onClick={() => run('advance', () => setStatus(next, note), `Moved to ${STATUS_LABEL[next]}.`).then((ok) => ok && setNote(''))}
@@ -272,7 +272,7 @@ export default function AdminOrderDetail() {
                 Move to {STATUS_LABEL[next]}
               </Button>
             )}
-            <div className="space-y-3">
+            <div className="space-y-6">
               <Select label="Or set any status" value={target} onChange={(e) => setTarget(e.target.value as OrderStatus)}>
                 {STAGES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -292,7 +292,7 @@ export default function AdminOrderDetail() {
                 {target === order.status ? 'Add note' : `Set to ${STATUS_LABEL[target]}`}
               </Button>
             </div>
-            <details className="mt-5 rounded-xl bg-night-900 p-4">
+            <details className="mt-6 rounded-xl bg-night-900 p-4">
               <summary className="cursor-pointer font-medium text-ink-100">Preview WhatsApp message</summary>
               <p className="mt-3 text-[0.95rem] whitespace-pre-line text-ink-100">{waText}</p>
             </details>
@@ -304,7 +304,7 @@ export default function AdminOrderDetail() {
           </Panel>
         </div>
 
-        <div className={cx('space-y-5', pricing && 'self-start lg:col-start-2 lg:row-start-2')}>
+        <div className={cx('space-y-6', pricing && 'self-start lg:col-start-2 lg:row-start-2')}>
           <DeliveryPanel order={order} showMap />
 
           <Panel>
