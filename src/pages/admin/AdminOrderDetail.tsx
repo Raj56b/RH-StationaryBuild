@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, MessageCircle, Printer, Send } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Banknote, MessageCircle, Printer, Send } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminDeliveryPanel } from '../../components/DeliveryProof';
@@ -195,6 +195,25 @@ export default function AdminOrderDetail() {
         <Alert tone="warn" title="Customer asked for changes" className="mb-5">
           “{order.change_request}”
         </Alert>
+      )}
+      {order.payment_method === 'cod' && order.status === 'delivered' && order.payment_status !== 'paid' && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+          <p className="flex min-w-0 flex-1 basis-64 items-start gap-3 text-[0.95rem] text-amber-950">
+            <Banknote className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden />
+            <span>
+              <strong>Collected the cash?</strong> This cash-on-delivery order is delivered but not marked as paid
+              {order.quote_total !== null && (
+                <>
+                  . Amount due: <strong className="tabular-nums">{money(order.quote_total)}</strong>
+                </>
+              )}
+              .
+            </span>
+          </p>
+          <Button loading={busy === 'pay'} onClick={() => setPayment('paid')} icon={<BadgeCheck className="size-5" aria-hidden />}>
+            Yes, mark as paid
+          </Button>
+        </div>
       )}
 
       <div className={cx('grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]', pricing && 'lg:grid-rows-[auto_1fr]')}>
