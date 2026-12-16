@@ -132,7 +132,14 @@ export default function Profile() {
             <Textarea label="Delivery address" rows={2} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
               <Input label="City or area" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-              <Input label="Landmark or Google Maps link" optional value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
+              <Input
+                label="Nearest landmark"
+                optional
+                placeholder="e.g. Opposite the temple"
+                hint="Or paste a Google Maps link."
+                value={form.landmark}
+                onChange={(e) => setForm({ ...form, landmark: e.target.value })}
+              />
             </div>
             {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
             <Button type="submit" loading={saving}>

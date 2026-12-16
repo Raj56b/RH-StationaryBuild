@@ -79,13 +79,22 @@ export function StepContact({ draft, errors, setDelivery, setDraft }: StepProps)
               error={errors.city}
             />
             <Input
-              label="Nearest landmark or Google Maps link"
+              label="Nearest landmark"
               optional
               value={d.landmark}
               onChange={(e) => setDelivery({ landmark: e.target.value })}
-              placeholder="Opposite the temple, or a maps.app.goo.gl link"
+              placeholder="e.g. Opposite the temple"
+              hint="Or paste a Google Maps link."
             />
           </div>
+          <Textarea
+            label="Delivery instructions"
+            optional
+            rows={2}
+            value={d.instructions}
+            onChange={(e) => setDelivery({ instructions: e.target.value })}
+            placeholder="Call before coming, leave with security…"
+          />
           <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <Input
               label="School reopens / needed by"
@@ -95,14 +104,6 @@ export function StepContact({ draft, errors, setDelivery, setDraft }: StepProps)
               value={draft.needed_by_date}
               onChange={(e) => setDraft({ needed_by_date: e.target.value })}
               hint="We plan delivery to arrive before this date."
-            />
-            <Textarea
-              label="Delivery instructions"
-              optional
-              rows={2}
-              value={d.instructions}
-              onChange={(e) => setDelivery({ instructions: e.target.value })}
-              placeholder="Call before coming, leave with security…"
             />
           </div>
         </fieldset>
