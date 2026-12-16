@@ -26,7 +26,7 @@ Statuses: order_received → quote_sent → order_confirmed → purchasing → c
 Navy ink `#1c2554` (ink-800) primary, indigo brand for interactive, kraft brown for cover paper, slate paper background `#edeff3`. Fonts: Bricolage Grotesque (display), Atkinson Hyperlegible (body). Mobile-first: most parents use phones.
 
 ## Working here
-- **Node:** no system Node on this machine. Earlier sessions used a portable Node in the session scratchpad (`node-v26.15.0-win-x64`, added to PATH). If the scratchpad is empty, download portable Node again, or ask the owner to install Node LTS.
+- **Node:** Node 26 LTS is installed at `C:\Program Files\nodejs` (on the system PATH). If a shell can't find `node`, it predates the install: prepend that folder to PATH (in bash: `export PATH="/c/Program Files/nodejs:$PATH"`).
 - **`NODE_ENV=production` is set on this machine**, so npm skips dev dependencies: use `npm ci --include=dev`, and `--include=dev` on any `npm i`, or Vite and TypeScript disappear.
 - Check before pushing: `npm run build` (tsc + vite). Database: `npm i --no-save --include=dev @electric-sql/pglite@0.3 && node supabase/tests/delivery-rules.test.mjs` (32 checks).
 - Visual checks: `npm run build && npx vite preview --port 4173`, then `node tools/shot.mjs "http://localhost:4173/#/" home 390,1280 <dir outside repo>`. For pages that need data, add a temporary entry HTML + tsx that mocks `supabase.from` / `rpc`, screenshot it, then delete both files. Stop any server you start.
