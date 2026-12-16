@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
 import { businessWaLink } from '../lib/whatsapp';
+import { AccountChip, AccountSummary, Avatar } from './AccountMenu';
 import { BrandName } from './Brand';
 import { SetupBanner } from './SetupBanner';
 import { buttonClass, cx, Spinner } from './ui';
@@ -70,6 +71,11 @@ export function Layout() {
           <Shield className="size-4" aria-hidden /> Admin
         </NavItem>
       )}
+    </>
+  );
+
+  const authLink = (
+    <>
       {user ? (
         <button
           type="button"
@@ -97,6 +103,12 @@ export function Layout() {
           </Link>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             {links}
+            {user && (
+              <div className="ml-2">
+                <AccountChip />
+              </div>
+            )}
+            {authLink}
           </nav>
           <div className="hidden lg:block">
             <Link to="/order/new" className={buttonClass('primary', 'md')}>
@@ -104,6 +116,11 @@ export function Layout() {
             </Link>
           </div>
           <div className="flex items-center gap-2 lg:hidden">
+            {user && (
+              <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Your account" className="rounded-full">
+                <Avatar size="sm" />
+              </button>
+            )}
             <Link to="/order/new" className={buttonClass('primary', 'sm')}>
               <Sparkles className="size-3.5" aria-hidden /> Order
             </Link>
@@ -120,7 +137,9 @@ export function Layout() {
         </div>
         {open && (
           <nav className="mobile-menu flex flex-col gap-1 border-t border-white/6 px-4 pt-3 pb-5 lg:hidden" aria-label="Mobile">
+            {user && <AccountSummary className="nav-link mb-2 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/8" />}
             {links}
+            {authLink}
           </nav>
         )}
       </header>
