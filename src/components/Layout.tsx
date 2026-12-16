@@ -17,7 +17,7 @@ function NavItem({ to, children, onClick, index = 0 }: { to: string; children: R
       style={{ ['--i' as string]: index }}
       className={({ isActive }) =>
         cx(
-          'nav-link group relative inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium transition-colors',
+          'nav-link group relative inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium whitespace-nowrap transition-colors',
           isActive ? 'text-white' : 'text-ink-200 hover:text-white',
         )
       }
@@ -28,7 +28,7 @@ function NavItem({ to, children, onClick, index = 0 }: { to: string; children: R
           <span
             aria-hidden
             className={cx(
-              'absolute inset-x-3 -bottom-0.5 h-px origin-left bg-gradient-to-r from-glow-violet to-glow-teal transition-transform duration-500 ease-out-expo max-md:hidden',
+              'absolute inset-x-3 -bottom-0.5 h-px origin-left bg-gradient-to-r from-glow-violet to-glow-teal transition-transform duration-500 ease-out-expo max-lg:hidden',
               isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
             )}
           />
@@ -75,7 +75,7 @@ export function Layout() {
           type="button"
           onClick={signOut}
           style={{ ['--i' as string]: 3 }}
-          className="nav-link inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium text-ink-200 transition-colors hover:text-white"
+          className="nav-link inline-flex h-10 items-center gap-2 rounded-lg px-3 font-medium whitespace-nowrap text-ink-200 transition-colors hover:text-white"
         >
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
@@ -95,15 +95,15 @@ export function Layout() {
           <Link to="/" aria-label={`${siteConfig.businessName} home`} className="rounded-lg transition-opacity hover:opacity-85">
             <BrandName />
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             {links}
           </nav>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Link to="/order/new" className={buttonClass('primary', 'md')}>
               <Sparkles className="size-4" aria-hidden /> Start an order
             </Link>
           </div>
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <Link to="/order/new" className={buttonClass('primary', 'sm')}>
               <Sparkles className="size-3.5" aria-hidden /> Order
             </Link>
@@ -119,7 +119,7 @@ export function Layout() {
           </div>
         </div>
         {open && (
-          <nav className="mobile-menu flex flex-col gap-1 border-t border-white/6 px-4 pt-3 pb-5 md:hidden" aria-label="Mobile">
+          <nav className="mobile-menu flex flex-col gap-1 border-t border-white/6 px-4 pt-3 pb-5 lg:hidden" aria-label="Mobile">
             {links}
           </nav>
         )}

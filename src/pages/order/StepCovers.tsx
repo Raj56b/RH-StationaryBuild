@@ -136,6 +136,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
             <h3 className="mb-4 text-xl font-medium">Subject line on labels</h3>
             <ChoiceGroup
               name="Subject line on labels"
+              columns={1}
               value={child.label_subject_mode}
               onChange={(v) => setChild(idx, { label_subject_mode: v })}
               options={[

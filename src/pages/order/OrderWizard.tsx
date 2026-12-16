@@ -282,22 +282,28 @@ export default function OrderWizard() {
       <Check className="size-4 text-emerald-400" aria-hidden /> Signed in as <strong className="text-white">{user.email}</strong>. We’ll save this order to your account.
     </p>
   ) : (
-    <section className="rounded-2xl bg-kraft-400/10 p-5 ring-1 ring-kraft-300/25">
+    <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/10 sm:p-6">
       {awaitingConfirm && (
         <Alert tone="warn" title="Confirm your email to finish" className="mb-4">
           We sent a link to <strong>{draft.delivery.email}</strong>. Tap it, come back to this tab, and press “Sign in & place order”. Your photos are still here.
         </Alert>
       )}
-      <h3 className="flex items-center gap-2 text-lg font-medium">
-        <KeyRound className="size-5 text-kraft-200" aria-hidden />
-        {authMode === 'signup' ? 'Create a quick password to track your order' : 'Sign in to place your order'}
-      </h3>
-      <p className="mt-1 text-[0.95rem] text-ink-200">
-        {authMode === 'signup' ? 'Uses the email you entered above: ' : 'Account email: '}
-        <strong className="break-all text-white">{draft.delivery.email || '—'}</strong>
-      </p>
+      <div className="flex items-start gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-kraft-200 to-kraft-500 text-night-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_0_18px_-4px_rgb(205_166_124/0.8)]">
+          <KeyRound className="size-5" strokeWidth={2.25} aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-lg font-medium">{authMode === 'signup' ? 'Create a quick password to track your order' : 'Sign in to place your order'}</h3>
+          <p className="mt-1 text-[0.95rem] text-ink-200">
+            {authMode === 'signup'
+              ? 'Your order is saved to an account, so you can check its progress, approve the quote and upload the payment slip. It uses the email you entered above: '
+              : 'Account email: '}
+            <strong className="break-words text-white">{draft.delivery.email || '—'}</strong>
+          </p>
+        </div>
+      </div>
       <Input
-        wrapClassName="mt-4"
+        wrapClassName="mt-6"
         label={authMode === 'signup' ? 'Set a password' : 'Password'}
         type="password"
         autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
@@ -308,7 +314,7 @@ export default function OrderWizard() {
       />
       <button
         type="button"
-        className="mt-3 text-[0.95rem] font-medium text-brand-300 hover:underline"
+        className="mt-4 text-[0.95rem] font-medium text-brand-300 hover:underline"
         onClick={() => {
           setAuthMode((m) => (m === 'signup' ? 'signin' : 'signup'));
           setSubmitError('');
