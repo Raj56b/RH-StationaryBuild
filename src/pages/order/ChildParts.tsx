@@ -120,12 +120,11 @@ const ADDON_ICONS: Record<string, typeof Package> = {
   'Glue/Scissors': Scissors,
   'Lunch Box/Water Bottle': Sandwich,
 };
-const TINTS = ['from-sky-400 to-brand-500', 'from-amber-300 to-kraft-500', 'from-rose-400 to-glow-pink', 'from-glow-violet to-glow-pink', 'from-emerald-300 to-teal-600', 'from-indigo-400 to-glow-violet', 'from-teal-300 to-sky-500'];
 
 export function AddonChips({ items, selected, onToggle }: { items: string[]; selected: string[]; onToggle: (a: string) => void }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-      {items.map((a, i) => {
+      {items.map((a) => {
         const active = selected.includes(a);
         const Icon = ADDON_ICONS[a] ?? Package;
         return (
@@ -141,13 +140,16 @@ export function AddonChips({ items, selected, onToggle }: { items: string[]; sel
                 : 'bg-night-850 ring-1 ring-white/10 hover:-translate-y-0.5 hover:ring-white/25',
             )}
           >
+            {/* round violet orb, the same look as the finished steps on the route stepper */}
             <span
               className={cx(
-                'flex size-10 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ease-out-expo',
-                active ? `bg-gradient-to-br ${TINTS[i % TINTS.length]} scale-105 rotate-[-4deg] text-white shadow-lg` : 'bg-white/6 text-ink-200 group-hover:text-white',
+                'addon-orb relative flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow-violet to-brand-500 text-white transition-all duration-300 ease-out-expo',
+                active
+                  ? 'scale-110 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_0_0_3px_rgb(166_108_245/0.22),0_0_20px_-2px_rgb(166_108_245/0.95)]'
+                  : 'opacity-80 saturate-[0.85] shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_0_14px_-6px_rgb(166_108_245/0.8)] group-hover:opacity-100 group-hover:saturate-100 group-hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_0_18px_-4px_rgb(166_108_245/0.9)]',
               )}
             >
-              <Icon className="size-5" aria-hidden />
+              <Icon className={cx('size-[1.15rem] transition-transform duration-300 ease-out-expo', active ? 'rotate-[-8deg] scale-110' : 'group-hover:rotate-[-8deg]')} strokeWidth={2.25} aria-hidden />
             </span>
             {/* a zero-width space after each slash lets long names wrap there */}
             <span className="min-w-0 flex-1 text-sm leading-tight font-medium break-words text-white">{a.replace(/\//g, '/\u200b')}</span>
