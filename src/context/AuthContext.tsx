@@ -1,6 +1,6 @@
 import type { Session, User } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { authRedirectUrl, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { authRedirectUrl, isSupabaseConfigured, supabase, type OAuthProvider } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 
 interface AuthState {
@@ -14,13 +14,13 @@ interface AuthState {
   recovering: boolean;
   clearRecovering: () => void;
   refreshProfile: () => Promise<Profile | null>;
-  signInWithGoogle: (nextPath?: string) => Promise<void>;
+  signInWithProvider: (provider: OAuthProvider, nextPath?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Where to go after a Google redirect lands back on the site. */
+/** Where to go after a Google or Microsoft redirect lands back on the site. */
 export const NEXT_PATH_KEY = 'auth_next_path';
 
 function stripAuthParams() {
@@ -93,11 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       recovering,
       clearRecovering: () => setRecovering(false),
       refreshProfile: () => loadProfile(session?.user.id),
-      signInWithGoogle: async (nextPath?: string) => {
+      signInWithProvider: async (provider: OAuthProvider, nextPath?: string) => {
         if (nextPath) localStorage.setItem(NEXT_PATH_KEY, nextPath);
         const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: authRedirectUrl() },
+          provider,
+          // Microsoft only shares the email address when asked for it.
+          options: { redirectTo: authRedirectUrl(), ...(provider === 'azure' ? { scopes: 'email' } : {}) },
         });
         if (error) throw error;
       },

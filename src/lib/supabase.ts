@@ -38,7 +38,25 @@ export function assertConfigured() {
   if (!isSupabaseConfigured) throw new NotConfiguredError();
 }
 
-/** The address Supabase should send people back to after Google / email links (no hash). */
+/** Social sign-ins the site offers. Supabase calls Microsoft "azure". */
+export type OAuthProvider = 'google' | 'azure';
+
+let providersPromise: Promise<Partial<Record<OAuthProvider, boolean>> | null> | null = null;
+
+/**
+ * Which social sign-ins are switched on in the Supabase dashboard, read once from the
+ * public /auth/v1/settings endpoint. Null when it can't be read (preview mode, offline).
+ */
+export function enabledProviders() {
+  if (!isSupabaseConfigured) return Promise.resolve(null);
+  providersPromise ??= fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey! } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j && typeof j.external === 'object' ? (j.external as Partial<Record<OAuthProvider, boolean>>) : null))
+    .catch(() => null);
+  return providersPromise;
+}
+
+/** The address Supabase should send people back to after Google / Microsoft / email links (no hash). */
 export function authRedirectUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
@@ -51,6 +69,7 @@ export function friendlyError(err: unknown): string {
   if (m.includes('user already registered') || m.includes('already been registered')) return 'This email already has an account. Switch to "Sign in" and enter your password.';
   if (m.includes('email not confirmed')) return 'Please confirm your email first. We sent you a link.';
   if (m.includes('password should be at least')) return 'Use a password with at least 6 characters.';
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider')) return 'That sign-in option isn’t switched on yet. Use your email and a password instead.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'We could not reach the server. Check your internet connection and try again.';
   if (m.includes('payload too large') || m.includes('maximum allowed size')) return 'That file is too large. Each file must be under 5 MB.';
   if (m.includes('mime type')) return 'That file type is not supported. Upload a photo (JPG, PNG) or a PDF.';

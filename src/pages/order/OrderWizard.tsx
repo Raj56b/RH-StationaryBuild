@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, KeyRound, Loader2, LogIn } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GoogleButton } from '../../components/GoogleButton';
+import { SocialSignIn, providerNames, useSocialProviders } from '../../components/SocialSignIn';
 import { StepRoute, StepSheet, type StepSheetHandle } from '../../components/StepSheet';
 import { Alert, Button, Input } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -88,6 +88,7 @@ export default function OrderWizard() {
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
   const [password, setPassword] = useState('');
   const [awaitingConfirm, setAwaitingConfirm] = useState(false);
+  const providers = useSocialProviders();
 
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState('');
@@ -331,14 +332,14 @@ export default function OrderWizard() {
     <div className="mx-auto max-w-3xl scroll-mt-16 pb-32 sm:scroll-mt-20 sm:px-4 sm:pt-8" ref={topRef}>
       <div className="wizard-panel relative px-4 pt-6 pb-8 sm:rounded-[1.75rem] sm:px-8 sm:pt-8 sm:pb-10">
       <StepSheet ref={sheet} />
-      {/* Google banner — only before any files are added */}
-      {!user && !loading && step === 1 && (
-        <div className="mb-7 flex flex-col gap-3 rounded-2xl bg-night-850 p-4 ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between">
+      {/* Google / Microsoft banner — only on step 1, before any files are added */}
+      {!user && !loading && step === 1 && providers.length > 0 && (
+        <div className="mb-7 space-y-4 rounded-2xl bg-night-850 p-4 ring-1 ring-white/10 sm:p-5">
           <div>
             <p className="font-medium text-white">Fill this in faster next time</p>
-            <p className="text-sm text-ink-200">Continue with Google and we’ll remember your details. Or just carry on below.</p>
+            <p className="text-sm text-ink-200">Continue with {providerNames(providers)} and we’ll remember your details. Or just carry on below.</p>
           </div>
-          <GoogleButton nextPath="/order/new" className="sm:w-auto" onError={setSubmitError} />
+          <SocialSignIn providers={providers} nextPath="/order/new" onError={setSubmitError} />
         </div>
       )}
 

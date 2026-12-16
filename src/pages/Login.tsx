@@ -2,7 +2,7 @@ import { Mail } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandMark } from '../components/Brand';
-import { GoogleButton } from '../components/GoogleButton';
+import { SocialSignIn, useSocialProviders } from '../components/SocialSignIn';
 import { Alert, Button, Input } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { authRedirectUrl, friendlyError, isSupabaseConfigured, safeNextPath, supabase } from '../lib/supabase';
@@ -21,6 +21,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const providers = useSocialProviders();
 
   useEffect(() => {
     if (user) navigate(next, { replace: true });
@@ -78,9 +79,10 @@ export default function Login() {
       {!isSupabaseConfigured && <Alert tone="warn" className="mt-6">Sign-in is switched off in preview mode.</Alert>}
 
       <div className="mt-8 rounded-2xl bg-night-850 p-6 ring-1 ring-white/8">
-        {mode !== 'forgot' && (
+        {mode !== 'forgot' && providers.length > 0 && (
           <>
-            <GoogleButton nextPath={next} onError={setError} />
+            <SocialSignIn providers={providers} nextPath={next} onError={setError} stack />
+            {providers.includes('azure') && <p className="mt-3 text-center text-sm text-ink-300">Microsoft works with Outlook, Hotmail and Live email addresses.</p>}
             <div className="my-6 flex items-center gap-3 text-sm text-ink-300">
               <span className="h-px flex-1 bg-white/8" />
               or with email

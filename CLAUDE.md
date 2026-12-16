@@ -4,7 +4,7 @@ Parents in Galle & suburbs (Sri Lanka) upload their child's book list. The busin
 
 ## Stack
 - React 18 + TypeScript + Vite 8 + Tailwind v4 (`@tailwindcss/vite`, tokens in `src/index.css` `@theme`) + lucide-react + react-router-dom 7 with **HashRouter** (`#/route`, needed for GitHub Pages).
-- Supabase: auth (Google + email/password, PKCE flow), Postgres with strict RLS, private storage bucket `order-uploads`, Edge Function `notify`.
+- Supabase: auth (Google, Microsoft (provider `azure`, scope `email`) and email/password, PKCE flow; `src/components/SocialSignIn.tsx` shows a provider button only when `/auth/v1/settings` reports it on), Postgres with strict RLS, private storage bucket `order-uploads`, Edge Function `notify`.
 - Deploy: push to `main` runs `.github/workflows/deploy.yml` and publishes to Pages in about a minute. `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are GitHub repo secrets; `.env` is gitignored. Without env vars the UI runs in "preview mode".
 
 ## Where things are

@@ -46,7 +46,25 @@ With it off, a parent who sets a password at the end of the order form is signed
 2. Under **Authorised redirect URIs** add the callback URL Supabase shows on its Google provider page. It looks like `https://abcdxyz.supabase.co/auth/v1/callback`.
 3. Copy the **Client ID** and **Client secret** into Supabase **Sign In / Providers → Google** and enable it.
 
-If you skip this, the Google button will show an error when tapped. Email and password sign-in still works.
+The site only shows the Google button while Google is switched on here. Email and password sign-in always works.
+
+### d. Optional: enable "Continue with Microsoft"
+
+This gives parents with Outlook, Hotmail or Live addresses a one-tap sign-in, like Google. The site shows the button by itself as soon as Microsoft is switched on in Supabase, so nothing needs to change in the code. Yahoo and other addresses use email and password.
+
+1. In Supabase, open **Authentication → Sign In / Providers → Azure** (Supabase lists Microsoft as "Azure"). Copy the **Callback URL** shown there. It looks like `https://abcdxyz.supabase.co/auth/v1/callback`. Leave the page open.
+2. In a new tab, go to [portal.azure.com](https://portal.azure.com) and sign in with any Microsoft account (an Outlook or Hotmail address is fine). It's free and needs no subscription for this.
+3. Search for **App registrations** at the top and open it, then click **New registration**:
+   - **Name:** `BookReady`
+   - **Supported account types:** the option that includes **personal Microsoft accounts** (it reads "Accounts in any organizational directory and personal Microsoft accounts", or "Any Entra ID Tenant + Personal Microsoft accounts"). Without this, Hotmail and Outlook users can't sign in.
+   - **Redirect URI:** choose **Web** and paste the Callback URL from step 1.
+   - Click **Register**.
+4. On the app's **Overview** page, copy the **Application (client) ID**.
+5. Open **Certificates & secrets → Client secrets → New client secret**. Type `Supabase` as the description, choose the longest expiry (24 months), and click **Add**. Copy the **Value** column straight away (not the Secret ID). Azure hides it once you leave the page.
+6. Back in Supabase on the Azure page: switch it **on**, paste the **Application (client) ID** into **Client ID** and the secret **Value** into **Secret**. Leave **Azure Tenant URL** empty. Click **Save**.
+7. Reload the site. "Continue with Microsoft" now shows on the Sign in page and at the top of the order form. Try it once with your own Outlook or Hotmail account.
+
+Put a reminder in your calendar for a few weeks before the secret expires. When it expires, Microsoft sign-in stops working: make a new secret (step 5) and paste its Value into Supabase (step 6). Customers who signed in with Microsoft keep their accounts and orders.
 
 ## 3. Make yourself an admin
 
@@ -227,6 +245,9 @@ Test it by placing an order. You should get the alerts within a few seconds. If 
 | --- | --- |
 | Yellow "Preview mode" banner on the live site | The GitHub secrets are missing or misspelled. Add them (step 5a) and re-run the workflow. |
 | Google sign-in returns to the wrong page or errors | Check the Site URL and Redirect URLs (step 2a) and the Google redirect URI (step 2c). |
+| No "Continue with Microsoft" button | Microsoft (Azure) isn't switched on in Supabase yet, or the page needs a reload (step 2d). |
+| Microsoft sign-in says the account can't be used, or "unauthorized_client" | The app registration doesn't allow personal accounts. In Azure, open the app → **Authentication** → **Supported account types** and choose the option with personal Microsoft accounts (step 2d.3). |
+| Microsoft sign-in errors after working for months | The client secret expired. Make a new one and paste it into Supabase (step 2d.5–6). |
 | "Order not found" or empty Admin page | Make sure you ran `schema.sql` and promoted your account (step 3), then sign out and in again. |
 | Upload fails with a size error | Each file must be under 5 MB. Large phone photos are shrunk automatically; very large PDFs are not. |
 | Password reset link says it expired | Open the link on the same device and browser where you requested it. |
