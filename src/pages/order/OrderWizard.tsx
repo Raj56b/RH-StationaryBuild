@@ -2,9 +2,11 @@ import { ArrowLeft, Check, KeyRound, Loader2, LogIn } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GoogleButton } from '../../components/GoogleButton';
-import { Alert, Button, Input, cx } from '../../components/ui';
+import { StepRoute, StepSheet, type StepSheetHandle } from '../../components/StepSheet';
+import { Alert, Button, Input } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { emptyChild, emptyDelivery, fetchOrder, newKey, submitOrder, type ChildDraft, type OrderDraft } from '../../lib/orders';
+import { prefersReducedMotion } from '../../lib/curtain';
 import { authRedirectUrl, friendlyError, isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { DeliveryDetails, SavedChild } from '../../lib/types';
 import { firstChildWithError, serializableDraft, validateStep, type Errors, type StepProps } from './shared';
@@ -50,6 +52,37 @@ export default function OrderWizard() {
   const [savedChildren, setSavedChildren] = useState<SavedChild[]>([]);
   const [reorderNote, setReorderNote] = useState('');
   const topRef = useRef<HTMLDivElement>(null);
+
+  // The step on screen trails `step` while the page-turn sheet covers the panel.
+  const [shownStep, setShownStep] = useState(1);
+  const [turnDir, setTurnDir] = useState<1 | -1>(1);
+  const sheet = useRef<StepSheetHandle>(null);
+  const turning = useRef(false);
+  const latestStep = useRef(step);
+  latestStep.current = step;
+  useEffect(() => {
+    if (step === shownStep || turning.current) return;
+    const dir = step > shownStep ? 1 : -1;
+    setTurnDir(dir);
+    const s = sheet.current;
+    if (!s || prefersReducedMotion()) {
+      setShownStep(step);
+      return;
+    }
+    turning.current = true;
+    s.cover(dir, { n: step, title: STEPS[step - 1].title }).then(() => {
+      const swapped = latestStep.current;
+      setShownStep(swapped);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          s.reveal().then(() => {
+            turning.current = false;
+            if (latestStep.current !== swapped) setShownStep(latestStep.current);
+          });
+        }),
+      );
+    });
+  }, [step, shownStep]);
 
   // Inline account box
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
@@ -286,13 +319,15 @@ export default function OrderWizard() {
     </section>
   );
 
-  const current = STEPS[step - 1];
+  const current = STEPS[shownStep - 1];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-32 sm:pt-10" ref={topRef}>
+    <div className="mx-auto max-w-3xl scroll-mt-16 pb-32 sm:scroll-mt-20 sm:px-4 sm:pt-8" ref={topRef}>
+      <div className="wizard-panel relative px-4 pt-6 pb-8 sm:rounded-[1.75rem] sm:px-8 sm:pt-8 sm:pb-10">
+      <StepSheet ref={sheet} />
       {/* Google banner — only before any files are added */}
       {!user && !loading && step === 1 && (
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-night-850 p-4 ring-1 ring-white/8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-7 flex flex-col gap-3 rounded-2xl bg-night-850 p-4 ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-medium text-white">Fill this in faster next time</p>
             <p className="text-sm text-ink-200">Continue with Google and we’ll remember your details. Or just carry on below.</p>
@@ -302,28 +337,12 @@ export default function OrderWizard() {
       )}
 
       {/* Progress */}
-      <nav aria-label="Order progress" className="mb-6">
+      <nav aria-label="Order progress" className="mb-8">
         <p className="text-sm font-medium text-ink-300">
-          Step {step} of {STEPS.length}
+          Step {shownStep} of {STEPS.length}
         </p>
         <h1 className="mt-0.5 text-3xl font-semibold sm:text-4xl">{current.title}</h1>
-        <ol className="mt-4 grid grid-cols-4 gap-1.5">
-          {STEPS.map((s) => (
-            <li key={s.n}>
-              <button
-                type="button"
-                onClick={() => s.n !== step && goTo(s.n)}
-                className="group block w-full text-left"
-                aria-current={s.n === step ? 'step' : undefined}
-              >
-                <span className={cx('block h-1.5 rounded-full transition-colors', s.n <= step ? 'bg-brand-500' : 'bg-white/8')} />
-                <span className={cx('mt-1.5 hidden text-sm sm:block', s.n === step ? 'font-medium text-white' : 'text-ink-300 group-hover:text-ink-200')}>
-                  {s.short}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <StepRoute steps={STEPS} step={step} onGo={goTo} />
       </nav>
 
       {reorderNote && step <= 2 && (
@@ -337,16 +356,19 @@ export default function OrderWizard() {
         </Alert>
       )}
 
-      {step === 1 && <StepContact {...stepProps} />}
-      {step === 2 && <StepChildren {...stepProps} savedChildren={savedChildren} />}
-      {step === 3 && <StepCovers {...stepProps} />}
-      {step === 4 && <StepReview {...stepProps} accountBox={accountBox} />}
+      <div key={shownStep} className="step-enter" style={{ ['--dx' as string]: `${turnDir * 18}px` }}>
+        {shownStep === 1 && <StepContact {...stepProps} />}
+        {shownStep === 2 && <StepChildren {...stepProps} savedChildren={savedChildren} />}
+        {shownStep === 3 && <StepCovers {...stepProps} />}
+        {shownStep === 4 && <StepReview {...stepProps} accountBox={accountBox} />}
+      </div>
 
       {submitError && (
         <Alert tone="error" className="mt-6">
           {submitError}
         </Alert>
       )}
+      </div>
 
       {/* Sticky action bar — thumb-reachable on phones */}
       <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-night-950/85 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>

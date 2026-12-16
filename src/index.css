@@ -110,7 +110,7 @@
     filter: invert(0.85);
   }
   select option {
-    background: var(--color-night-850);
+    background: #10131f;
     color: #fff;
   }
 }
@@ -619,4 +619,57 @@
 }
 .cover-swap {
   animation: cover-swap 0.6s var(--ease-out-expo) both;
+}
+
+/* ── Order wizard: grey panel ────────────────────────────── */
+/* Inside the panel the dark surfaces turn into soft raised layers (night-850) and
+   recessed wells (night-900), so cards and fields sit on the grey instead of
+   looking like holes in it. */
+.wizard-panel {
+  --color-night-850: rgb(255 255 255 / 0.045);
+  --color-night-800: rgb(255 255 255 / 0.07);
+  --color-night-900: rgb(0 0 0 / 0.2);
+  background: linear-gradient(180deg, #313239 0%, #2b2c32 40%, #2a2b31 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 40px 80px -40px rgb(0 0 0 / 0.9);
+}
+.wizard-panel :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select) {
+  background-color: rgb(0 0 0 / 0.24);
+}
+.wizard-panel :is(input, textarea, select):focus {
+  background-color: rgb(0 0 0 / 0.32);
+}
+/* The new step slides in from the side the sheet left from. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--dx, 0));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.step-enter {
+  animation: step-in 0.55s var(--ease-out-expo) both;
+}
+/* Stepper book: a small hop when it arrives at a step. */
+@keyframes rider-hop {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-10px) rotate(-8deg);
+  }
+  70% {
+    transform: translateY(0) rotate(3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.rider-hop {
+  animation: rider-hop 0.8s var(--ease-out-expo) both;
 }
