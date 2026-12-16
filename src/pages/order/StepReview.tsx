@@ -7,7 +7,7 @@ import type { StepProps } from './shared';
 
 function EditLink({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 hover:underline" aria-label={label}>
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-300 hover:underline" aria-label={label}>
       <Pencil className="size-3.5" aria-hidden /> Edit
     </button>
   );
@@ -16,15 +16,15 @@ function EditLink({ onClick, label }: { onClick: () => void; label: string }) {
 export function BankDetails() {
   const b = siteConfig.bankTransfer;
   return (
-    <dl className="rounded-xl bg-brand-50 px-4 py-3 ring-2 ring-brand-200">
-      <p className="mb-1 font-bold text-ink-800">Our bank account</p>
+    <dl className="rounded-xl bg-brand-500/10 px-4 py-3 ring-2 ring-brand-400/35">
+      <p className="mb-1 font-medium text-white">Our bank account</p>
       <Detail label="Bank">{b.bankName}</Detail>
       <Detail label="Branch">{b.branch}</Detail>
       {b.accountName && <Detail label="Account name">{b.accountName}</Detail>}
       <Detail label="Account no.">
-        <span className="font-bold tracking-wide">{b.accountNumber}</span>
+        <span className="font-medium tracking-wide">{b.accountNumber}</span>
       </Detail>
-      <p className="mt-2 text-sm font-bold text-ink-700">{b.referenceHint}</p>
+      <p className="mt-2 text-sm font-medium text-ink-100">{b.referenceHint}</p>
     </dl>
   );
 }
@@ -33,10 +33,10 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
   const d = draft.delivery;
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-lg font-bold">
-            <Truck className="size-5 text-ink-500" aria-hidden /> Delivery
+          <h3 className="flex items-center gap-2 text-lg font-medium">
+            <Truck className="size-5 text-ink-200" aria-hidden /> Delivery
           </h3>
           <EditLink onClick={() => goTo(1)} label="Edit delivery details" />
         </div>
@@ -44,13 +44,13 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
           <Detail label="Name">{d.full_name}</Detail>
           <Detail label="Phone">
             {d.phone_primary}
-            {d.phone_primary_whatsapp && <span className="ml-2 text-sm text-emerald-700">WhatsApp</span>}
-            {d.phone_secondary && <span className="block text-ink-500">{d.phone_secondary}</span>}
+            {d.phone_primary_whatsapp && <span className="ml-2 text-sm text-emerald-300">WhatsApp</span>}
+            {d.phone_secondary && <span className="block text-ink-200">{d.phone_secondary}</span>}
           </Detail>
           <Detail label="Email">{d.email}</Detail>
           <Detail label="Address">
             {d.address}, {d.city}
-            {d.landmark && <span className="block text-ink-500">{d.landmark}</span>}
+            {d.landmark && <span className="block text-ink-200">{d.landmark}</span>}
           </Detail>
           {draft.needed_by_date && <Detail label="Needed by">{shortDate(draft.needed_by_date)}</Detail>}
         </dl>
@@ -61,9 +61,9 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
         const design = siteConfig.coverDesigns.find((x) => x.id === c.cover_design);
         const plastic = siteConfig.plasticTypes.find((x) => x.id === c.plastic_type);
         return (
-          <section key={c.key} className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+          <section key={c.key} className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 className="min-w-0 truncate text-lg font-bold">{c.child_name}</h3>
+              <h3 className="min-w-0 truncate text-lg font-medium">{c.child_name}</h3>
               <EditLink
                 onClick={() => {
                   setActiveChild(i);
@@ -82,12 +82,12 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
                 <span className="flex flex-wrap gap-x-4 gap-y-1">
                   {c.files.length > 0 && (
                     <span className="inline-flex items-center gap-1.5">
-                      <FileImage className="size-4 text-ink-400" aria-hidden /> {c.files.length} photo{c.files.length > 1 && 's'}
+                      <FileImage className="size-4 text-ink-300" aria-hidden /> {c.files.length} photo{c.files.length > 1 && 's'}
                     </span>
                   )}
                   {items > 0 && (
                     <span className="inline-flex items-center gap-1.5">
-                      <ListChecks className="size-4 text-ink-400" aria-hidden /> {items} typed item{items > 1 && 's'}
+                      <ListChecks className="size-4 text-ink-300" aria-hidden /> {items} typed item{items > 1 && 's'}
                     </span>
                   )}
                   {c.addons.length > 0 && <span>+ {c.addons.length} stationery extra{c.addons.length > 1 && 's'}</span>}
@@ -95,10 +95,10 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
               </Detail>
               <Detail label="Cover">
                 {design?.name}, {plastic?.name.toLowerCase()} plastic
-                {c.cover_notes && <span className="block text-ink-500">{c.cover_notes}</span>}
+                {c.cover_notes && <span className="block text-ink-200">{c.cover_notes}</span>}
                 <button
                   type="button"
-                  className="mt-0.5 block text-sm font-bold text-brand-600 hover:underline"
+                  className="mt-0.5 block text-sm font-medium text-brand-300 hover:underline"
                   onClick={() => {
                     setActiveChild(i);
                     goTo(3);
@@ -112,9 +112,9 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
         );
       })}
 
-      <section className="rounded-2xl bg-white p-5 ring-1 ring-ink-100">
-        <h3 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <Banknote className="size-5 text-ink-500" aria-hidden /> How will you pay?
+      <section className="rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
+        <h3 className="mb-3 flex items-center gap-2 text-lg font-medium">
+          <Banknote className="size-5 text-ink-200" aria-hidden /> How will you pay?
         </h3>
         <ChoiceGroup
           name="Payment method"

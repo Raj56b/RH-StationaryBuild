@@ -14,7 +14,7 @@ function ChildEditor({ initial, onSave, onCancel }: { initial: ChildForm; onSave
   const set = (k: keyof ChildForm) => (e: { target: { value: string } }) => setC((x) => ({ ...x, [k]: e.target.value }));
   return (
     <form
-      className="grid gap-3 rounded-xl bg-paper p-4 sm:grid-cols-2"
+      className="grid gap-3 rounded-xl bg-night-900 p-4 sm:grid-cols-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -118,7 +118,7 @@ export default function Profile() {
 
       <div className="space-y-6">
         <Panel>
-          <h2 className="mb-4 text-xl font-bold">Parent & delivery</h2>
+          <h2 className="mb-4 text-xl font-medium">Parent & delivery</h2>
           <form onSubmit={saveProfile} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
@@ -143,7 +143,7 @@ export default function Profile() {
 
         <Panel>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">Saved children</h2>
+            <h2 className="text-xl font-medium">Saved children</h2>
             {editing !== 'new' && (
               <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>
                 Add child
@@ -160,7 +160,7 @@ export default function Profile() {
               They’re added automatically when you place an order.
             </EmptyState>
           ) : (
-            <ul className="divide-y divide-ink-100">
+            <ul className="divide-y divide-white/8">
               {children?.map((c) => (
                 <li key={c.id} className="py-3">
                   {editing === c.id ? (
@@ -168,8 +168,8 @@ export default function Profile() {
                   ) : (
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-ink-800">{c.child_name}</p>
-                        <p className="truncate text-sm text-ink-500">
+                        <p className="font-medium text-white">{c.child_name}</p>
+                        <p className="truncate text-sm text-ink-200">
                           {[c.school_name, c.grade && `Grade ${c.grade}${c.class_section ? ` ${c.class_section}` : ''}`, c.index_number && `Index ${c.index_number}`]
                             .filter(Boolean)
                             .join(', ')}
@@ -178,7 +178,7 @@ export default function Profile() {
                       <Button variant="ghost" size="sm" onClick={() => setEditing(c.id)} aria-label={`Edit ${c.child_name}`}>
                         <Pencil className="size-4" /> Edit
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => deleteChild(c)} aria-label={`Delete ${c.child_name}`} className="text-rose-700">
+                      <Button variant="ghost" size="sm" onClick={() => deleteChild(c)} aria-label={`Delete ${c.child_name}`} className="text-rose-300">
                         <Trash2 className="size-4" />
                       </Button>
                     </div>

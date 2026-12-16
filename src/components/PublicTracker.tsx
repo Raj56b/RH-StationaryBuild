@@ -48,11 +48,11 @@ export function PublicTracker() {
       </form>
       {error && <Alert tone="error" className="mt-4">{error}</Alert>}
       {result && (
-        <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-ink-100">
+        <div className="mt-6 rounded-2xl bg-night-850 p-5 ring-1 ring-white/8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-display text-xl font-bold text-ink-800">{result.order_code}</p>
-              <p className="text-sm text-ink-400">
+              <p className="font-display text-xl font-medium text-white">{result.order_code}</p>
+              <p className="text-sm text-ink-300">
                 Placed {shortDate(result.created_at)}
                 {result.needed_by_date && <>, needed by {shortDate(result.needed_by_date)}</>}
               </p>
@@ -60,7 +60,7 @@ export function PublicTracker() {
             <StatusBadge status={result.status} />
           </div>
           <StatusTimeline status={result.status} history={result.order_status_history} />
-          <p className="mt-5 text-sm text-ink-400">Sign in to see your quote, book list and delivery details.</p>
+          <p className="mt-5 text-sm text-ink-300">Sign in to see your quote, book list and delivery details.</p>
         </div>
       )}
     </div>

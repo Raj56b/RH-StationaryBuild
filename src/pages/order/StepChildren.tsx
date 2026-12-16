@@ -8,7 +8,7 @@ import type { ManualItem, SavedChild } from '../../lib/types';
 import type { StepProps } from './shared';
 
 const fieldClass =
-  'w-full min-w-0 rounded-lg bg-white px-3 py-2.5 ring-1 ring-ink-200 placeholder:text-ink-300 focus:ring-2 focus:ring-brand-500 focus:outline-none';
+  'w-full min-w-0 rounded-lg bg-night-850 px-3 py-2.5 ring-1 ring-white/12 placeholder:text-ink-400 focus:ring-2 focus:ring-brand-500 focus:outline-none';
 
 function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (items: ManualItem[]) => void }) {
   const listId = useId();
@@ -29,7 +29,7 @@ function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (item
 
       {items.length > 0 && (
         <>
-          <div className="mb-1.5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem] gap-2 px-2 text-sm font-bold text-ink-500 sm:grid">
+          <div className="mb-1.5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem] gap-2 px-2 text-sm font-medium text-ink-200 sm:grid">
             <span>Book or item</span>
             <span>Brand / notes</span>
             <span className="text-center">Qty</span>
@@ -38,7 +38,7 @@ function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (item
             {items.map((it, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[minmax(0,1fr)_5rem_2.5rem] gap-2 rounded-xl bg-paper/70 p-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem]"
+                className="grid grid-cols-[minmax(0,1fr)_5rem_2.5rem] gap-2 rounded-xl bg-white/[0.04] p-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_5rem_2.5rem]"
               >
                 <input
                   aria-label={`Item ${i + 1} name`}
@@ -69,7 +69,7 @@ function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (item
                 <button
                   type="button"
                   onClick={() => onChange(items.filter((_, k) => k !== i))}
-                  className="col-start-3 row-start-1 flex size-10 items-center justify-center self-center rounded-lg text-ink-400 hover:bg-white hover:text-rose-600 sm:col-start-4"
+                  className="col-start-3 row-start-1 flex size-10 items-center justify-center self-center rounded-lg text-ink-300 hover:bg-night-850 hover:text-rose-300 sm:col-start-4"
                   aria-label={`Remove item ${i + 1}`}
                 >
                   <Trash2 className="size-4" />
@@ -113,21 +113,21 @@ function ChildCard({
   const toggleAddon = (a: string) => onChange({ addons: child.addons.includes(a) ? child.addons.filter((x) => x !== a) : [...child.addons, a] });
 
   return (
-    <article className={cx('overflow-hidden rounded-2xl bg-white ring-1', hasError && !open ? 'ring-rose-300' : 'ring-ink-100')}>
+    <article className={cx('overflow-hidden rounded-2xl bg-night-850 ring-1', hasError && !open ? 'ring-rose-400/40' : 'ring-white/8')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 p-4 text-left sm:p-5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-kraft-100 font-display font-extrabold text-kraft-600">{index + 1}</span>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-kraft-400/15 font-display font-semibold text-kraft-200">{index + 1}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-ink-800">{child.child_name.trim() || `Child ${index + 1}`}</span>
-          <span className="block truncate text-sm text-ink-400">
+          <span className="block truncate font-medium text-white">{child.child_name.trim() || `Child ${index + 1}`}</span>
+          <span className="block truncate text-sm text-ink-300">
             {[child.school_name, child.grade && `Grade ${child.grade}`].filter(Boolean).join(', ') || 'Add school and grade'}
             {listCount > 0 && `  •  ${listCount} on list`}
           </span>
         </span>
-        <ChevronDown className={cx('size-5 shrink-0 text-ink-400 transition-transform', open && 'rotate-180')} aria-hidden />
+        <ChevronDown className={cx('size-5 shrink-0 text-ink-300 transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
 
       {open && (
-        <div className="space-y-7 border-t border-ink-100 p-4 sm:p-5">
+        <div className="space-y-7 border-t border-white/8 p-4 sm:p-5">
           {saved.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {saved.map((s) => (
@@ -143,7 +143,7 @@ function ChildCard({
                       index_number: s.index_number ?? '',
                     })
                   }
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-[0.95rem] font-bold text-brand-700 ring-1 ring-brand-100 hover:bg-brand-100"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-500/10 px-4 py-2 text-[0.95rem] font-medium text-brand-200 ring-1 ring-brand-400/25 hover:bg-brand-500/20"
                 >
                   <Sparkles className="size-4" aria-hidden /> Auto-fill: {s.child_name}
                 </button>
@@ -168,7 +168,7 @@ function ChildCard({
           </div>
 
           <div>
-            <p className="mb-2 font-bold text-ink-800">What do you need?</p>
+            <p className="mb-2 font-medium text-white">What do you need?</p>
             <ChoiceGroup
               name="Service type"
               value={child.service_type}
@@ -181,10 +181,10 @@ function ChildCard({
           </div>
 
           <div>
-            <p className="mb-1 flex items-center gap-2 font-bold text-ink-800">
-              <BookOpen className="size-5 text-ink-500" aria-hidden /> Book list
+            <p className="mb-1 flex items-center gap-2 font-medium text-white">
+              <BookOpen className="size-5 text-ink-200" aria-hidden /> Book list
             </p>
-            <p className="mb-3 text-sm text-ink-400">A photo is enough. Type items too if you want to add or change anything.</p>
+            <p className="mb-3 text-sm text-ink-300">A photo is enough. Type items too if you want to add or change anything.</p>
             <FileUploader files={child.files} onChange={(files) => onChange({ files })} />
             <div className="mt-4">
               <ManualItems items={child.manual_items} onChange={(manual_items) => onChange({ manual_items })} />
@@ -197,7 +197,7 @@ function ChildCard({
           </div>
 
           <div>
-            <p className="mb-3 font-bold text-ink-800">Extra stationery</p>
+            <p className="mb-3 font-medium text-white">Extra stationery</p>
             <div className="flex flex-wrap gap-2">
               {siteConfig.stationeryAddons.map((a) => (
                 <Pill key={a} active={child.addons.includes(a)} onClick={() => toggleAddon(a)}>
@@ -217,7 +217,7 @@ function ChildCard({
           </div>
 
           {canRemove && (
-            <div className="border-t border-ink-100 pt-4">
+            <div className="border-t border-white/8 pt-4">
               <Button variant="danger" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={onRemove}>
                 Remove {child.child_name.trim() || `child ${index + 1}`}
               </Button>
@@ -252,7 +252,7 @@ export function StepChildren({ draft, errors, setChild, addChild, removeChild, a
       <button
         type="button"
         onClick={addChild}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 p-5 font-bold text-ink-700 transition-colors hover:border-ink-300 hover:bg-white"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/12 p-5 font-medium text-ink-100 transition-colors hover:border-white/20 hover:bg-night-850"
       >
         <UserPlus className="size-5" aria-hidden /> Add another child (same delivery)
       </button>

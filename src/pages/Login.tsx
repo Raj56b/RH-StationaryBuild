@@ -64,11 +64,11 @@ export default function Login() {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
       <BrandMark className="size-12" />
-      <h1 className="mt-4 text-3xl font-extrabold">{titles[mode]}</h1>
+      <h1 className="mt-4 text-3xl font-semibold">{titles[mode]}</h1>
       {mode !== 'forgot' && (
-        <p className="mt-2 text-ink-500">
+        <p className="mt-2 text-ink-200">
           New here? You don’t need an account to order.{' '}
-          <Link to="/order/new" className="font-bold text-brand-600 underline-offset-2 hover:underline">
+          <Link to="/order/new" className="font-medium text-brand-300 underline-offset-2 hover:underline">
             Start an order
           </Link>{' '}
           and we’ll set one up at the end.
@@ -77,14 +77,14 @@ export default function Login() {
 
       {!isSupabaseConfigured && <Alert tone="warn" className="mt-6">Sign-in is switched off in preview mode.</Alert>}
 
-      <div className="mt-8 rounded-2xl bg-white p-6 ring-1 ring-ink-100">
+      <div className="mt-8 rounded-2xl bg-night-850 p-6 ring-1 ring-white/8">
         {mode !== 'forgot' && (
           <>
             <GoogleButton nextPath={next} onError={setError} />
-            <div className="my-5 flex items-center gap-3 text-sm text-ink-400">
-              <span className="h-px flex-1 bg-ink-100" />
+            <div className="my-5 flex items-center gap-3 text-sm text-ink-300">
+              <span className="h-px flex-1 bg-white/8" />
               or with email
-              <span className="h-px flex-1 bg-ink-100" />
+              <span className="h-px flex-1 bg-white/8" />
             </div>
           </>
         )}
@@ -113,15 +113,15 @@ export default function Login() {
         <div className="mt-5 flex flex-wrap justify-between gap-2 text-[0.95rem]">
           {mode === 'signin' ? (
             <>
-              <button type="button" className="font-bold text-brand-600 hover:underline" onClick={() => setMode('forgot')}>
+              <button type="button" className="font-medium text-brand-300 hover:underline" onClick={() => setMode('forgot')}>
                 Forgot password?
               </button>
-              <button type="button" className="font-bold text-brand-600 hover:underline" onClick={() => setMode('signup')}>
+              <button type="button" className="font-medium text-brand-300 hover:underline" onClick={() => setMode('signup')}>
                 Create an account
               </button>
             </>
           ) : (
-            <button type="button" className="font-bold text-brand-600 hover:underline" onClick={() => setMode('signin')}>
+            <button type="button" className="font-medium text-brand-300 hover:underline" onClick={() => setMode('signin')}>
               Back to sign in
             </button>
           )}

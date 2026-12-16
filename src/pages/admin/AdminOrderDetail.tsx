@@ -91,7 +91,7 @@ export default function AdminOrderDetail() {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <Alert tone="error" title="Order not found">
-          {error} <Link to="/admin" className="font-bold underline">Back to orders</Link>
+          {error} <Link to="/admin" className="font-medium underline">Back to orders</Link>
         </Alert>
       </div>
     );
@@ -147,13 +147,13 @@ export default function AdminOrderDetail() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
       <div className="no-print mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link to="/admin" className="text-sm font-bold text-brand-600 hover:underline">
+          <Link to="/admin" className="text-sm font-medium text-brand-300 hover:underline">
             All orders
           </Link>
-          <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-extrabold sm:text-4xl">
+          <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-semibold sm:text-4xl">
             {order.order_code} <StatusBadge status={order.status} />
           </h1>
-          <p className="mt-1 text-ink-500">
+          <p className="mt-1 text-ink-200">
             {d.full_name}, placed {shortDate(order.created_at)}
             {order.needed_by_date && `, needed by ${shortDate(order.needed_by_date)}`}
           </p>
@@ -163,7 +163,7 @@ export default function AdminOrderDetail() {
             href={waLink(d.phone_primary, waText)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-bold text-white hover:bg-[#188548]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-medium text-white hover:bg-[#188548]"
           >
             <MessageCircle className="size-5" aria-hidden /> WhatsApp customer
           </a>
@@ -175,8 +175,8 @@ export default function AdminOrderDetail() {
 
       {flash && <Alert tone="success" className="mb-5">{flash}</Alert>}
       {quoteJustSent && order.status === 'quote_sent' && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-          <p className="text-[0.95rem] text-emerald-950">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-400/10 p-4 ring-1 ring-emerald-400/30">
+          <p className="text-[0.95rem] text-emerald-100">
             <strong>Now send it on WhatsApp.</strong> The quote message is ready. Tap the button, then tap Send in WhatsApp.
           </p>
           <a
@@ -184,7 +184,7 @@ export default function AdminOrderDetail() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setQuoteJustSent(false)}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-bold text-white hover:bg-[#188548]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-medium text-white hover:bg-[#188548]"
           >
             <MessageCircle className="size-5" aria-hidden /> Send quote on WhatsApp
           </a>
@@ -197,9 +197,9 @@ export default function AdminOrderDetail() {
         </Alert>
       )}
       {order.payment_method === 'cod' && order.status === 'delivered' && order.payment_status !== 'paid' && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
-          <p className="flex min-w-0 flex-1 basis-64 items-start gap-3 text-[0.95rem] text-amber-950">
-            <Banknote className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/10 p-4 ring-1 ring-amber-400/30">
+          <p className="flex min-w-0 flex-1 basis-64 items-start gap-3 text-[0.95rem] text-amber-100">
+            <Banknote className="mt-0.5 size-5 shrink-0 text-amber-300" aria-hidden />
             <span>
               <strong>Collected the cash?</strong> This cash-on-delivery order is delivered but not marked as paid
               {order.quote_total !== null && (
@@ -222,11 +222,11 @@ export default function AdminOrderDetail() {
         <div className={cx('space-y-5', pricing && 'lg:col-start-1 lg:row-span-2 lg:row-start-1')}>
           {/* Quote builder */}
           <Panel>
-            <h2 className="mb-4 text-xl font-bold">Quote</h2>
+            <h2 className="mb-4 text-xl font-medium">Quote</h2>
             {order.quote_total !== null && order.status !== 'order_received' && !revising ? (
               <div className="space-y-3">
                 <QuoteBreakdown order={order} />
-                <p className="text-sm text-ink-500">
+                <p className="text-sm text-ink-200">
                   {order.status === 'quote_sent' ? 'Waiting for the customer to approve.' : 'Approved by the customer.'}
                 </p>
                 {order.status === 'quote_sent' && (
@@ -243,9 +243,9 @@ export default function AdminOrderDetail() {
                   <Input label="Delivery" type="number" inputMode="decimal" min={0} value={quote.delivery} onChange={(e) => setQuote({ ...quote, delivery: e.target.value })} />
                 </div>
                 <Textarea label="Note for the customer" optional rows={2} placeholder="e.g. Atlas pencils out of stock, replaced with Nataraj" value={quote.notes} onChange={(e) => setQuote({ ...quote, notes: e.target.value })} />
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-paper px-4 py-3">
-                  <span className="text-ink-500">Total</span>
-                  <span className="text-xl font-extrabold tabular-nums">{money(total)}</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-night-900 px-4 py-3">
+                  <span className="text-ink-200">Total</span>
+                  <span className="text-xl font-semibold tabular-nums">{money(total)}</span>
                 </div>
                 <Button className="w-full" size="lg" loading={busy === 'quote'} onClick={sendQuote} icon={<Send className="size-4" aria-hidden />}>
                   Send quote
@@ -256,9 +256,9 @@ export default function AdminOrderDetail() {
 
           {/* Status updater */}
           <Panel>
-            <h2 className="mb-4 text-xl font-bold">Update status</h2>
+            <h2 className="mb-4 text-xl font-medium">Update status</h2>
             {next === 'quote_sent' && order.quote_total === null ? (
-              <p className="mb-4 rounded-xl bg-paper px-4 py-3 text-[0.95rem] text-ink-600">
+              <p className="mb-4 rounded-xl bg-night-900 px-4 py-3 text-[0.95rem] text-ink-200">
                 Next step: fill in the quote above and tap <strong>Send quote</strong>. The customer can then approve it.
               </p>
             ) : next && order.status !== 'cancelled' && (
@@ -292,14 +292,14 @@ export default function AdminOrderDetail() {
                 {target === order.status ? 'Add note' : `Set to ${STATUS_LABEL[target]}`}
               </Button>
             </div>
-            <details className="mt-5 rounded-xl bg-paper p-4">
-              <summary className="cursor-pointer font-bold text-ink-700">Preview WhatsApp message</summary>
-              <p className="mt-3 text-[0.95rem] whitespace-pre-line text-ink-700">{waText}</p>
+            <details className="mt-5 rounded-xl bg-night-900 p-4">
+              <summary className="cursor-pointer font-medium text-ink-100">Preview WhatsApp message</summary>
+              <p className="mt-3 text-[0.95rem] whitespace-pre-line text-ink-100">{waText}</p>
             </details>
           </Panel>
 
           <Panel>
-            <h2 className="mb-5 text-xl font-bold">History</h2>
+            <h2 className="mb-5 text-xl font-medium">History</h2>
             <StatusTimeline status={order.status} history={order.order_status_history} />
           </Panel>
         </div>
@@ -309,24 +309,24 @@ export default function AdminOrderDetail() {
 
           <Panel>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold">Payment</h2>
+              <h2 className="text-xl font-medium">Payment</h2>
               <Badge tone={order.payment_status === 'paid' ? 'emerald' : order.payment_status === 'slip_uploaded' ? 'amber' : 'slate'}>
                 {order.payment_status === 'paid' ? 'Paid' : order.payment_status === 'slip_uploaded' ? 'Slip to check' : 'Unpaid'}
               </Badge>
             </div>
-            <p className="text-ink-700">{order.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer'}</p>
+            <p className="text-ink-100">{order.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer'}</p>
             {slipUrl && (
               <div className="mt-3">
                 {isPdf({ type: '', name: order.payment_slip_url ?? '' }) ? (
-                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-600 hover:underline">
+                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-300 hover:underline">
                     Open payment slip (PDF)
                   </a>
                 ) : (
-                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl ring-1 ring-ink-100">
+                  <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl ring-1 ring-white/8">
                     <img src={slipUrl} alt="Payment slip" className="max-h-72 w-full object-contain" />
                   </a>
                 )}
-                <a href={`${slipUrl}&download=slip-${order.order_code}`} className="mt-2 inline-block text-sm font-bold text-brand-600 hover:underline">
+                <a href={`${slipUrl}&download=slip-${order.order_code}`} className="mt-2 inline-block text-sm font-medium text-brand-300 hover:underline">
                   Download slip
                 </a>
               </div>

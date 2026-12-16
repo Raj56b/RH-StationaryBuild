@@ -245,23 +245,23 @@ export default function OrderWizard() {
   }
 
   const accountBox = user ? (
-    <p className="flex items-center gap-2 text-[0.95rem] text-ink-500">
-      <Check className="size-4 text-emerald-600" aria-hidden /> Signed in as <strong className="text-ink-800">{user.email}</strong>. We’ll save this order to your account.
+    <p className="flex items-center gap-2 text-[0.95rem] text-ink-200">
+      <Check className="size-4 text-emerald-400" aria-hidden /> Signed in as <strong className="text-white">{user.email}</strong>. We’ll save this order to your account.
     </p>
   ) : (
-    <section className="rounded-2xl bg-kraft-50 p-5 ring-1 ring-kraft-200">
+    <section className="rounded-2xl bg-kraft-400/10 p-5 ring-1 ring-kraft-300/25">
       {awaitingConfirm && (
         <Alert tone="warn" title="Confirm your email to finish" className="mb-4">
           We sent a link to <strong>{draft.delivery.email}</strong>. Tap it, come back to this tab, and press “Sign in & place order”. Your photos are still here.
         </Alert>
       )}
-      <h3 className="flex items-center gap-2 text-lg font-bold">
-        <KeyRound className="size-5 text-kraft-600" aria-hidden />
+      <h3 className="flex items-center gap-2 text-lg font-medium">
+        <KeyRound className="size-5 text-kraft-200" aria-hidden />
         {authMode === 'signup' ? 'Create a quick password to track your order' : 'Sign in to place your order'}
       </h3>
-      <p className="mt-1 text-[0.95rem] text-ink-600">
+      <p className="mt-1 text-[0.95rem] text-ink-200">
         {authMode === 'signup' ? 'Uses the email you entered above: ' : 'Account email: '}
-        <strong className="break-all text-ink-800">{draft.delivery.email || '—'}</strong>
+        <strong className="break-all text-white">{draft.delivery.email || '—'}</strong>
       </p>
       <Input
         wrapClassName="mt-4"
@@ -275,7 +275,7 @@ export default function OrderWizard() {
       />
       <button
         type="button"
-        className="mt-3 text-[0.95rem] font-bold text-brand-600 hover:underline"
+        className="mt-3 text-[0.95rem] font-medium text-brand-300 hover:underline"
         onClick={() => {
           setAuthMode((m) => (m === 'signup' ? 'signin' : 'signup'));
           setSubmitError('');
@@ -292,10 +292,10 @@ export default function OrderWizard() {
     <div className="mx-auto max-w-3xl px-4 pt-6 pb-32 sm:pt-10" ref={topRef}>
       {/* Google banner — only before any files are added */}
       {!user && !loading && step === 1 && (
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink-100 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-night-850 p-4 ring-1 ring-white/8 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-bold text-ink-800">Fill this in faster next time</p>
-            <p className="text-sm text-ink-500">Continue with Google and we’ll remember your details. Or just carry on below.</p>
+            <p className="font-medium text-white">Fill this in faster next time</p>
+            <p className="text-sm text-ink-200">Continue with Google and we’ll remember your details. Or just carry on below.</p>
           </div>
           <GoogleButton nextPath="/order/new" className="sm:w-auto" onError={setSubmitError} />
         </div>
@@ -303,10 +303,10 @@ export default function OrderWizard() {
 
       {/* Progress */}
       <nav aria-label="Order progress" className="mb-6">
-        <p className="text-sm font-bold text-ink-400">
+        <p className="text-sm font-medium text-ink-300">
           Step {step} of {STEPS.length}
         </p>
-        <h1 className="mt-0.5 text-3xl font-extrabold sm:text-4xl">{current.title}</h1>
+        <h1 className="mt-0.5 text-3xl font-semibold sm:text-4xl">{current.title}</h1>
         <ol className="mt-4 grid grid-cols-4 gap-1.5">
           {STEPS.map((s) => (
             <li key={s.n}>
@@ -316,8 +316,8 @@ export default function OrderWizard() {
                 className="group block w-full text-left"
                 aria-current={s.n === step ? 'step' : undefined}
               >
-                <span className={cx('block h-1.5 rounded-full transition-colors', s.n <= step ? 'bg-ink-800' : 'bg-ink-100')} />
-                <span className={cx('mt-1.5 hidden text-sm sm:block', s.n === step ? 'font-bold text-ink-800' : 'text-ink-400 group-hover:text-ink-600')}>
+                <span className={cx('block h-1.5 rounded-full transition-colors', s.n <= step ? 'bg-brand-500' : 'bg-white/8')} />
+                <span className={cx('mt-1.5 hidden text-sm sm:block', s.n === step ? 'font-medium text-white' : 'text-ink-300 group-hover:text-ink-200')}>
                   {s.short}
                 </span>
               </button>
@@ -349,7 +349,7 @@ export default function OrderWizard() {
       )}
 
       {/* Sticky action bar — thumb-reachable on phones */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-100 bg-white/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-night-950/85 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           {step > 1 && (
             <Button variant="secondary" size="lg" className="px-4" onClick={() => goTo(step - 1)} disabled={submitting} aria-label="Back">

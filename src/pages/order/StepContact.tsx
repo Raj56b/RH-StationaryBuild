@@ -7,7 +7,7 @@ export function StepContact({ draft, errors, setDelivery, setDraft }: StepProps)
   return (
     <div className="space-y-8">
       <fieldset className="space-y-4">
-        <legend className="mb-1 font-display text-xl font-bold text-ink-800">Your details</legend>
+        <legend className="mb-1 font-display text-xl font-medium text-white">Your details</legend>
         <Input
           label="Full name"
           autoComplete="name"
@@ -58,7 +58,7 @@ export function StepContact({ draft, errors, setDelivery, setDraft }: StepProps)
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-1 font-display text-xl font-bold text-ink-800">Delivery</legend>
+        <legend className="mb-1 font-display text-xl font-medium text-white">Delivery</legend>
         <Textarea
           label="Delivery address"
           autoComplete="street-address"

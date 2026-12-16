@@ -21,20 +21,20 @@ export function QuoteBreakdown({ order }: { order: Order }) {
     ['Delivery', order.quote_delivery_cost],
   ] as const;
   return (
-    <div className="rounded-xl bg-paper p-4">
+    <div className="rounded-xl bg-night-900 p-4">
       <dl className="space-y-1.5">
         {rows.map(([label, v]) => (
           <div key={label} className="flex justify-between gap-4 text-[0.98rem]">
-            <dt className="text-ink-500">{label}</dt>
-            <dd className="text-ink-800 tabular-nums">{money(v ?? 0)}</dd>
+            <dt className="text-ink-200">{label}</dt>
+            <dd className="text-white tabular-nums">{money(v ?? 0)}</dd>
           </div>
         ))}
-        <div className="flex justify-between gap-4 border-t border-ink-200 pt-2 text-lg font-bold">
+        <div className="flex justify-between gap-4 border-t border-white/12 pt-2 text-lg font-medium">
           <dt>Total</dt>
           <dd className="tabular-nums">{money(order.quote_total)}</dd>
         </div>
       </dl>
-      {order.quote_notes && <p className="mt-3 text-[0.95rem] text-ink-600">{order.quote_notes}</p>}
+      {order.quote_notes && <p className="mt-3 text-[0.95rem] text-ink-200">{order.quote_notes}</p>}
     </div>
   );
 }
@@ -111,7 +111,7 @@ export default function OrderDetail() {
       <div className="mx-auto max-w-xl px-4 py-12">
         <Alert tone="error" title="We couldn’t find this order">
           {error || 'It may belong to a different account.'}{' '}
-          <Link to="/orders" className="font-bold underline">
+          <Link to="/orders" className="font-medium underline">
             Back to my orders
           </Link>
         </Alert>
@@ -137,7 +137,7 @@ export default function OrderDetail() {
             </Button>
           </div>
           {showChanges && (
-            <div className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-ink-200">
+            <div className="space-y-3 rounded-xl bg-night-850 p-4 ring-1 ring-white/12">
               <Textarea label="What should we change?" placeholder="e.g. Remove the lunch box, we already have one" value={changeNote} onChange={(e) => setChangeNote(e.target.value)} />
               <Button variant="primary" loading={busy === 'changes'} disabled={!changeNote.trim()} onClick={() => respond(false)}>
                 Send change request
@@ -153,20 +153,20 @@ export default function OrderDetail() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link to="/orders" className="text-sm font-bold text-brand-600 hover:underline">
+          <Link to="/orders" className="text-sm font-medium text-brand-300 hover:underline">
             My orders
           </Link>
-          <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-extrabold sm:text-4xl">
+          <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-semibold sm:text-4xl">
             {order.order_code} <StatusBadge status={order.status} />
           </h1>
-          <p className="mt-1 text-ink-500">Placed {shortDate(order.created_at)}</p>
+          <p className="mt-1 text-ink-200">Placed {shortDate(order.created_at)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href={businessWaLink(customerOrderMessage(order.order_code, order.delivery_details.full_name))}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-bold text-white hover:bg-[#188548]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1f9d55] px-4 font-medium text-white hover:bg-[#188548]"
           >
             <MessageCircle className="size-5" aria-hidden /> WhatsApp us
           </a>
@@ -213,7 +213,7 @@ export default function OrderDetail() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <Panel>
-            <h2 className="mb-5 text-xl font-bold">Progress</h2>
+            <h2 className="mb-5 text-xl font-medium">Progress</h2>
             <StatusTimeline status={order.status} history={order.order_status_history} slot={{ quote_sent: quoteSlot }} />
           </Panel>
 
@@ -225,13 +225,13 @@ export default function OrderDetail() {
         <div className="space-y-5">
           <Panel>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-xl font-bold">
-                <Receipt className="size-5 text-ink-500" aria-hidden /> Payment
+              <h2 className="flex items-center gap-2 text-xl font-medium">
+                <Receipt className="size-5 text-ink-200" aria-hidden /> Payment
               </h2>
               <Badge tone={slipTone}>{slipLabel}</Badge>
             </div>
-            <p className="text-ink-700">{order.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer'}</p>
-            {quoteVisible && <p className="mt-1 text-2xl font-extrabold tabular-nums">{money(order.quote_total)}</p>}
+            <p className="text-ink-100">{order.payment_method === 'cod' ? 'Cash on delivery' : 'Bank transfer'}</p>
+            {quoteVisible && <p className="mt-1 text-2xl font-semibold tabular-nums">{money(order.quote_total)}</p>}
 
             {order.payment_method === 'bank_transfer' && (
               <div className="mt-4 space-y-4">
@@ -239,16 +239,16 @@ export default function OrderDetail() {
                 {canSlip ? (
                   <div>
                     {slipUrl && (
-                      <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="mb-3 block overflow-hidden rounded-xl ring-1 ring-ink-100">
+                      <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="mb-3 block overflow-hidden rounded-xl ring-1 ring-white/8">
                         {order.payment_slip_url && isPdf({ type: '', name: order.payment_slip_url }) ? (
-                          <span className="block p-4 font-bold text-brand-600">View uploaded slip (PDF)</span>
+                          <span className="block p-4 font-medium text-brand-300">View uploaded slip (PDF)</span>
                         ) : (
                           <img src={slipUrl} alt="Uploaded payment slip" className="max-h-64 w-full object-contain" />
                         )}
                       </a>
                     )}
                     {order.payment_status !== 'paid' && (
-                      <label className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink-800 px-4 font-bold text-white hover:bg-ink-700">
+                      <label className="btn-fx btn-glow inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 font-medium">
                         <Upload className="size-4" aria-hidden />
                         {busy === 'slip' ? 'Uploading…' : order.payment_slip_url ? 'Replace payment slip' : 'Upload payment slip'}
                         <input type="file" accept="image/*,.pdf" className="sr-only" disabled={busy === 'slip'} onChange={(e) => uploadSlip(e.target.files?.[0])} />
@@ -256,7 +256,7 @@ export default function OrderDetail() {
                     )}
                   </div>
                 ) : (
-                  order.status === 'order_received' && <p className="text-sm text-ink-500">Slip upload opens once your quote is ready.</p>
+                  order.status === 'order_received' && <p className="text-sm text-ink-200">Slip upload opens once your quote is ready.</p>
                 )}
               </div>
             )}

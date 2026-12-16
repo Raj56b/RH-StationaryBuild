@@ -15,7 +15,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
 
 export function BrandName({ className }: { className?: string }) {
   return (
-    <span className={`flex items-center gap-2.5 font-display text-xl font-extrabold tracking-tight text-ink-800 ${className ?? ''}`}>
+    <span className={`flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight text-white ${className ?? ''}`}>
       <BrandMark />
       {siteConfig.businessName}
     </span>

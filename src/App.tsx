@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AuthRedirects, RequireAdmin, RequireAuth } from './components/Guards';
 import { Layout } from './components/Layout';
+import { RouteCurtain, useCurtainLocation, usePointerGlow, type CurtainHandle } from './components/Motion';
 import { ButtonLink, Spinner } from './components/ui';
 import { siteConfig } from './config/siteConfig';
 import Landing from './pages/Landing';
@@ -17,11 +18,19 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminOrderDetail = lazy(() => import('./pages/admin/AdminOrderDetail'));
 const PrintLabels = lazy(() => import('./pages/admin/PrintLabels'));
 
+/** Fetch the customer pages in the background so the curtain never lifts onto a spinner. */
+function preloadCustomerPages() {
+  void import('./pages/Orders');
+  void import('./pages/OrderDetail');
+  void import('./pages/Profile');
+}
+
 function NotFound() {
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h1 className="text-4xl font-extrabold">This page isn’t here</h1>
-      <p className="mt-2 text-ink-500">The link may be old or mistyped.</p>
+      <p className="text-grad-warm font-display text-8xl font-semibold tracking-tight">404</p>
+      <h1 className="mt-2 text-3xl font-semibold">This page isn’t here</h1>
+      <p className="mt-2 text-ink-200">The link may be old or mistyped.</p>
       <div className="mt-6 flex justify-center gap-3">
         <ButtonLink to="/">Go to the home page</ButtonLink>
         <ButtonLink to="/order/new" variant="secondary">
@@ -33,15 +42,22 @@ function NotFound() {
 }
 
 export default function App() {
+  const curtain = useRef<CurtainHandle>(null);
+  const shown = useCurtainLocation(curtain);
+  usePointerGlow();
   useEffect(() => {
     document.title = `${siteConfig.businessName} | School books covered, labelled & delivered`;
+    const t = setTimeout(preloadCustomerPages, 2500);
+    return () => {
+      clearTimeout(t);
+    };
   }, []);
 
   return (
     <>
       <AuthRedirects />
       <Suspense fallback={<Spinner />}>
-        <Routes>
+        <Routes location={shown}>
           <Route element={<Layout />}>
             <Route index element={<Landing />} />
             <Route path="login" element={<Login />} />
@@ -58,6 +74,7 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
+      <RouteCurtain ref={curtain} />
     </>
   );
 }

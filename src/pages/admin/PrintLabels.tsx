@@ -87,23 +87,23 @@ export default function PrintLabels() {
   return (
     <div className="print-sheet mx-auto max-w-5xl px-4 py-8">
       <div className="no-print mb-8">
-        <Link to={`/admin/orders/${order.id}`} className="text-sm font-bold text-brand-600 hover:underline">
+        <Link to={`/admin/orders/${order.id}`} className="text-sm font-medium text-brand-300 hover:underline">
           Back to {order.order_code}
         </Link>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-3xl font-extrabold">Book labels</h1>
+          <h1 className="text-3xl font-semibold">Book labels</h1>
           <Button size="lg" icon={<Printer className="size-5" aria-hidden />} onClick={() => window.print()} disabled={!total}>
             Print {total} label{total === 1 ? '' : 's'}
           </Button>
         </div>
-        <p className="mt-2 max-w-prose text-ink-500">
+        <p className="mt-2 max-w-prose text-ink-200">
           One subject per line. Add blank labels for books the child will write on. Prints on A4, two labels across. Use sticker paper or print and cut.
         </p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {sheets.map((s, i) => (
-            <div key={s.child.id} className="rounded-2xl bg-white p-4 ring-1 ring-ink-100">
-              <p className="font-bold text-ink-800">{s.child.child_name}</p>
-              <p className="mb-3 text-sm text-ink-400">
+            <div key={s.child.id} className="card p-4">
+              <p className="font-medium text-white">{s.child.child_name}</p>
+              <p className="mb-3 text-sm text-ink-300">
                 {s.child.label_subject_mode === 'preprint' ? 'Parent asked for printed subjects' : 'Parent asked for a blank subject line'}
               </p>
               <Textarea label="Subjects" rows={5} value={s.subjects} onChange={(e) => update(i, { subjects: e.target.value })} placeholder={'Mathematics\nScience\nEnglish'} />

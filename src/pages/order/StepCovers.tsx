@@ -53,8 +53,8 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
                 setSubjectIdx(0);
               }}
               className={cx(
-                'shrink-0 rounded-full px-4 py-2 font-bold transition-colors',
-                i === idx ? 'bg-ink-800 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-200',
+                'shrink-0 rounded-full px-4 py-2 font-medium transition-colors',
+                i === idx ? 'bg-brand-500 text-white' : 'bg-night-850 text-ink-100 ring-1 ring-white/12',
               )}
             >
               {c.child_name.trim() || `Child ${i + 1}`}
@@ -69,10 +69,10 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           <div className="mx-auto max-w-[260px] md:max-w-none">
             <CoverPreview design={child.cover_design} {...previewProps} />
           </div>
-          <p className="mt-3 text-center text-sm text-ink-400">Live preview with {child.child_name.trim() ? `${child.child_name.trim().split(' ')[0]}’s` : 'your child’s'} label</p>
+          <p className="mt-3 text-center text-sm text-ink-300">Live preview with {child.child_name.trim() ? `${child.child_name.trim().split(' ')[0]}’s` : 'your child’s'} label</p>
           {subjects.length > 1 && child.label_subject_mode === 'preprint' && (
             <div className="mt-2 text-center">
-              <button type="button" className="text-sm font-bold text-brand-600 hover:underline" onClick={() => setSubjectIdx((s) => s + 1)}>
+              <button type="button" className="text-sm font-medium text-brand-300 hover:underline" onClick={() => setSubjectIdx((s) => s + 1)}>
                 Show next subject ({(subjectIdx % subjects.length) + 1} of {subjects.length})
               </button>
             </div>
@@ -81,7 +81,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
 
         <div className="space-y-8">
           <div>
-            <h3 className="mb-3 text-xl font-bold">Cover style</h3>
+            <h3 className="mb-3 text-xl font-medium">Cover style</h3>
             <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Cover style">
               {siteConfig.coverDesigns.map((d) => {
                 const active = child.cover_design === d.id;
@@ -94,16 +94,16 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
                     onClick={() => setChild(idx, { cover_design: d.id })}
                     className={cx(
                       'flex flex-col overflow-hidden rounded-xl text-left transition-colors',
-                      active ? 'bg-brand-50 ring-2 ring-brand-600' : 'bg-white ring-1 ring-ink-200 hover:ring-ink-300',
+                      active ? 'bg-brand-500/10 ring-2 ring-brand-400' : 'bg-night-850 ring-1 ring-white/12 hover:ring-white/20',
                     )}
                   >
-                    <span className="block bg-paper px-6 pt-3">
+                    <span className="block bg-night-900 px-6 pt-3">
                       <CoverPreview design={d.id} {...previewProps} plastic="standard_clear" title={d.name} />
                     </span>
                     <span className="block p-3">
-                      <span className="block font-bold text-ink-800">{d.name}</span>
-                      <span className="block text-sm text-ink-500">{d.short}</span>
-                      <span className="mt-1 block text-xs text-ink-400">Best for: {d.bestFor}</span>
+                      <span className="block font-medium text-white">{d.name}</span>
+                      <span className="block text-sm text-ink-200">{d.short}</span>
+                      <span className="mt-1 block text-xs text-ink-300">Best for: {d.bestFor}</span>
                     </span>
                   </button>
                 );
@@ -122,7 +122,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           </div>
 
           <div>
-            <h3 className="mb-3 text-xl font-bold">Protective plastic</h3>
+            <h3 className="mb-3 text-xl font-medium">Protective plastic</h3>
             <ChoiceGroup
               name="Protective plastic"
               columns={1}
@@ -133,7 +133,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           </div>
 
           <div>
-            <h3 className="mb-3 text-xl font-bold">Subject line on labels</h3>
+            <h3 className="mb-3 text-xl font-medium">Subject line on labels</h3>
             <ChoiceGroup
               name="Subject line on labels"
               value={child.label_subject_mode}
@@ -146,11 +146,11 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           </div>
 
           {draft.children.length > 1 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-paper p-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-night-900 p-4">
               <Button variant="secondary" size="sm" icon={<Copy className="size-4" aria-hidden />} onClick={applyToAll}>
                 Use these choices for all children
               </Button>
-              {copied && <span className="text-sm font-bold text-emerald-700">Applied to all children</span>}
+              {copied && <span className="text-sm font-medium text-emerald-300">Applied to all children</span>}
             </div>
           )}
         </div>

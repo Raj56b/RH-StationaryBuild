@@ -23,7 +23,10 @@ Statuses: order_received → quote_sent → order_confirmed → purchasing → c
 - Notifications: trigger `orders_notify` → `pg_net` → the notify function, with the URL and secret read from Supabase Vault (`notify_url`, `notify_secret`). It never blocks a write. Delivery codes are never sent out (copies of every email land in the owner's Gmail Sent folder).
 
 ## Design
-Navy ink `#1c2554` (ink-800) primary, indigo brand for interactive, kraft brown for cover paper, slate paper background `#edeff3`. Fonts: Bricolage Grotesque (display), Atkinson Hyperlegible (body). Mobile-first: most parents use phones.
+Dark theme (branch `revamp`, owner's choice): page `night-950` `#05060d` with ambient glows, cards `.card` (night-850 glass, 1px white/7 edge), `.card-glow` corner light, `.card-spot` pointer spotlight, `.card-edge` gradient border. Text on dark: white headings, `ink-100`/`ink-200` body, `ink-300` muted. The light ink steps (ink-500…950) stay navy, for things printed on white (cover previews, labels, signature pad). Accents: indigo brand, kraft brown (cover paper, curtain), glow violet/pink/teal for `.text-grad` / `.text-grad-warm`. Font: Poppins (headings medium/semibold, labels medium). Mobile-first: most parents use phones.
+- Buttons: every `buttonClass` gets `.btn-fx` (light sweep on hover, press scale). `primary` = `.btn-glow` (drifting violet/teal light, pointer highlight, light running round the border on hover; add `.btn-live` to keep the border light running). `secondary` = `.btn-quiet`.
+- Motion (`src/components/Motion.tsx`, `src/lib/curtain.ts`): boot loader markup + CSS in `index.html` (logo draws itself, then the sheet lifts); route changes play the kraft/navy SVG curtain via `useCurtainLocation` + `<Routes location={shown}>` in App; `<Reveal>` for scroll-in; `.wipe-x`/`.wipe-y` for SVG draw-on (CSS transitions: stroke-dash and fill-forwards animations did not repaint in Chrome). Reduced motion: no curtain, no drift, content shown at once.
+- Custom CSS classes live in `@layer components` so Tailwind utilities still win (unlayered `.btn-fx { position: relative }` once beat `fixed`).
 
 ## Working here
 - **Node:** Node 26 LTS is installed at `C:\Program Files\nodejs` (on the system PATH). If a shell can't find `node`, it predates the install: prepend that folder to PATH (in bash: `export PATH="/c/Program Files/nodejs:$PATH"`).
@@ -37,4 +40,4 @@ Navy ink `#1c2554` (ink-800) primary, indigo brand for interactive, kraft brown 
 
 ## Open items
 - Emails come from a personal Gmail and sometimes land in Spam. The lasting fix is the owner's own domain plus Resend or Brevo (not bought yet).
-- Next: a visual redesign for mobile and desktop. Design and animation skills are installed in `~/.claude/skills` (design-taste-frontend, gsap-*, micro-interaction, accessible-animation, …). Keep the brand colours and logo unless the owner says otherwise, and respect reduced motion.
+- The redesign lives on branch `revamp` (not deployed: only `main` publishes). Merge to `main` when the owner approves it.

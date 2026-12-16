@@ -48,7 +48,7 @@ export default function Orders() {
       />
       {error && <Alert tone="error" className="mb-4">{error}</Alert>}
 
-      <div className="mb-5 inline-flex rounded-xl bg-white p-1 ring-1 ring-ink-100" role="tablist">
+      <div className="mb-5 inline-flex rounded-xl bg-night-850 p-1 ring-1 ring-white/8" role="tablist">
         {(
           [
             ['active', `Active (${active.length})`],
@@ -61,7 +61,7 @@ export default function Orders() {
             aria-selected={tab === key}
             type="button"
             onClick={() => setTab(key)}
-            className={cx('rounded-lg px-4 py-2 font-bold transition-colors', tab === key ? 'bg-ink-800 text-white' : 'text-ink-600 hover:bg-ink-50')}
+            className={cx('rounded-lg px-4 py-2 font-medium transition-colors', tab === key ? 'bg-brand-500 text-white' : 'text-ink-200 hover:bg-white/5')}
           >
             {label}
           </button>
@@ -87,22 +87,22 @@ export default function Orders() {
           {list.map((o) => {
             const names = joinNames([...o.order_children].sort((a, b) => a.sort_order - b.sort_order).map((c) => c.child_name));
             return (
-              <li key={o.id} className="rounded-2xl bg-white ring-1 ring-ink-100">
+              <li key={o.id} className="rounded-2xl bg-night-850 ring-1 ring-white/8">
                 <Link to={`/orders/${o.id}`} className="flex items-center gap-4 p-4 sm:p-5">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-display text-lg font-bold text-ink-800">{o.order_code}</span>
+                      <span className="font-display text-lg font-medium text-white">{o.order_code}</span>
                       <StatusBadge status={o.status} />
                     </div>
-                    <p className="mt-1 truncate text-ink-600">{names || 'No children listed'}</p>
-                    <p className="mt-0.5 text-sm text-ink-400">Placed {shortDate(o.created_at)}</p>
+                    <p className="mt-1 truncate text-ink-200">{names || 'No children listed'}</p>
+                    <p className="mt-0.5 text-sm text-ink-300">Placed {shortDate(o.created_at)}</p>
                   </div>
                   <div className="text-right">
-                    {o.quote_total !== null ? <p className="font-bold whitespace-nowrap text-ink-800">{money(o.quote_total)}</p> : <Badge tone="amber">Awaiting quote</Badge>}
+                    {o.quote_total !== null ? <p className="font-medium whitespace-nowrap text-white">{money(o.quote_total)}</p> : <Badge tone="amber">Awaiting quote</Badge>}
                   </div>
-                  <ChevronRight className="hidden size-5 shrink-0 text-ink-300 sm:block" aria-hidden />
+                  <ChevronRight className="hidden size-5 shrink-0 text-ink-400 sm:block" aria-hidden />
                 </Link>
-                <div className="flex justify-end border-t border-ink-100 px-4 py-2.5 sm:px-5">
+                <div className="flex justify-end border-t border-white/8 px-4 py-2.5 sm:px-5">
                   <ButtonLink to={`/order/new?reorder=${o.id}`} variant="ghost" size="sm">
                     <RotateCcw className="size-4" aria-hidden /> Reorder
                   </ButtonLink>

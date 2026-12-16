@@ -4,17 +4,64 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1C2554" />
+    <meta name="theme-color" content="#05060d" />
+    <meta name="color-scheme" content="dark" />
     <meta name="description" content="Send us your child's school book list. We buy, cover, label and deliver everything ready for the first day of school." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <title>BookReady — School books covered, labelled & delivered</title>
+    <style>
+      /* Boot loader: paints before the app's JavaScript arrives. Removed by dismissBootLoader(). */
+      html { background: #05060d; }
+      #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; animation: boot-giveup 0s 10s forwards; }
+      #boot svg.boot-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #boot .boot-mark { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; transition: opacity .3s, transform .45s cubic-bezier(.16,1,.3,1); }
+      #boot.boot-out .boot-mark { opacity: 0; transform: translateY(-18px) scale(.96); }
+      #boot .glow { position: absolute; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(125,140,240,.28), transparent); filter: blur(8px); animation: boot-pulse 2.4s ease-in-out infinite; }
+      #boot .b-book { fill: #b5875a; fill-opacity: 0; stroke: #e0c6a6; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: boot-draw .9s cubic-bezier(.6,0,.2,1) .1s forwards, boot-fill .4s ease .85s forwards; }
+      #boot .b-spine { fill: #1c2554; transform-box: fill-box; transform-origin: top; transform: scaleY(0); animation: boot-grow .45s cubic-bezier(.16,1,.3,1) .9s forwards; }
+      #boot .b-label { fill: #fff; transform-box: fill-box; transform-origin: center; transform: scale(0); animation: boot-pop .45s cubic-bezier(.34,1.56,.64,1) 1s forwards; }
+      #boot .b-l1, #boot .b-l2 { transform-box: fill-box; transform-origin: left; transform: scaleX(0); animation: boot-line .35s cubic-bezier(.16,1,.3,1) forwards; }
+      #boot .b-l1 { fill: #1c2554; animation-delay: 1.15s; }
+      #boot .b-l2 { fill: #8e98c9; animation-delay: 1.25s; }
+      #boot .boot-word { font: 600 22px/1 Poppins, system-ui, sans-serif; letter-spacing: -.02em; color: #fff; opacity: 0; animation: boot-rise .6s cubic-bezier(.16,1,.3,1) .5s forwards; }
+      #boot .boot-bar { width: 120px; height: 2px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+      #boot .boot-bar i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, #a7b2f7, #5fe0cf, transparent); animation: boot-run 1.1s ease-in-out infinite; }
+      @keyframes boot-draw { to { stroke-dashoffset: 0; } }
+      @keyframes boot-fill { to { fill-opacity: 1; } }
+      @keyframes boot-grow { to { transform: scaleY(1); } }
+      @keyframes boot-pop { to { transform: scale(1); } }
+      @keyframes boot-line { to { transform: scaleX(1); } }
+      @keyframes boot-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @keyframes boot-pulse { 50% { transform: scale(1.12); opacity: .7; } }
+      @keyframes boot-giveup { to { visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot *, #boot { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+      }
+      @media print { #boot { display: none; } }
+    </style>
   </head>
   <body>
+    <div id="boot" aria-hidden="true">
+      <svg class="boot-bg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path id="boot-kraft" fill="#b5875a" d="M0 0 H100 V100 H0 Z" />
+        <path id="boot-night" fill="#05060d" d="M0 0 H100 V100 H0 Z" />
+      </svg>
+      <div class="boot-mark">
+        <span class="glow"></span>
+        <svg viewBox="0 0 64 64" width="76" height="76" style="position: relative">
+          <path class="b-book" d="M15 6H49A5 5 0 0 1 54 11V53A5 5 0 0 1 49 58H15A5 5 0 0 1 10 53V11A5 5 0 0 1 15 6Z" pathLength="1" />
+          <rect class="b-spine" x="10" y="6" width="8" height="52" rx="3" />
+          <rect class="b-label" x="24" y="22" width="24" height="14" rx="3" />
+          <rect class="b-l1" x="27" y="27" width="18" height="2.5" rx="1.2" />
+          <rect class="b-l2" x="27" y="31" width="11" height="2" rx="1" />
+        </svg>
+        <span class="boot-word">BookReady</span>
+        <span class="boot-bar"><i></i></span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

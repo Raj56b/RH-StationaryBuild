@@ -31,7 +31,7 @@ export function GoogleButton({ nextPath, label = 'Continue with Google', classNa
         }
       }}
       className={cx(
-        'inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white px-5 font-bold text-ink-800 ring-1 ring-inset ring-ink-200 transition-colors hover:bg-ink-50 disabled:opacity-60',
+        'btn-fx btn-quiet inline-flex h-12 w-full shrink-0 items-center justify-center gap-3 rounded-xl px-5 font-medium whitespace-nowrap disabled:opacity-60',
         className,
       )}
     >

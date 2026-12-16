@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { BookSpinner } from './Motion';
 import {
   forwardRef,
   useId,
@@ -21,23 +22,23 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'whatsapp' | 'kraf
 type Size = 'sm' | 'md' | 'lg';
 
 const variantClass: Record<Variant, string> = {
-  primary: 'bg-ink-800 text-white hover:bg-ink-700 active:bg-ink-900 shadow-[0_1px_0_0_rgb(255_255_255/0.12)_inset]',
-  secondary: 'bg-white text-ink-800 ring-1 ring-inset ring-ink-200 hover:bg-ink-50 active:bg-ink-100',
-  ghost: 'text-ink-700 hover:bg-ink-100/70 active:bg-ink-100',
-  danger: 'bg-white text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50',
-  whatsapp: 'bg-[#1f9d55] text-white hover:bg-[#188548] active:bg-[#14713d]',
-  kraft: 'bg-kraft-400 text-white hover:bg-kraft-500 active:bg-kraft-600',
+  primary: 'btn-glow',
+  secondary: 'btn-quiet',
+  ghost: 'text-ink-100 hover:bg-white/8 hover:text-white',
+  danger: 'bg-rose-500/5 text-rose-300 ring-1 ring-inset ring-rose-400/30 hover:bg-rose-500/15',
+  whatsapp: 'bg-[#1f9d55] text-white hover:bg-[#22ad5e] shadow-[0_10px_30px_-12px_rgb(31_157_85/0.7)]',
+  kraft: 'bg-kraft-400 text-night-950 hover:bg-kraft-300 shadow-[0_10px_30px_-12px_rgb(181_135_90/0.7)]',
 };
 
 const sizeClass: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-lg',
-  md: 'h-11 px-4 text-[0.98rem] gap-2 rounded-xl',
-  lg: 'h-14 px-6 text-lg gap-2.5 rounded-xl',
+  sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-lg',
+  md: 'h-11 px-5 text-[0.95rem] gap-2 rounded-xl',
+  lg: 'h-14 px-7 text-[1.05rem] gap-2.5 rounded-2xl',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', extra?: string) {
   return cx(
-    'inline-flex items-center justify-center font-bold whitespace-nowrap transition-colors disabled:opacity-50 disabled:pointer-events-none select-none',
+    'btn-fx inline-flex items-center justify-center font-medium whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none select-none',
     variantClass[variant],
     sizeClass[size],
     extra,
@@ -67,7 +68,7 @@ export function ButtonLink({ variant = 'primary', size = 'md', className, ...res
 /* ── Form fields ─────────────────────────────────────────── */
 
 const controlClass =
-  'block w-full rounded-lg border-0 bg-white px-3.5 py-2.5 text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-300 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-paper disabled:text-ink-400 text-base';
+  'block w-full rounded-xl border-0 bg-white/[0.04] px-3.5 py-2.5 text-white ring-1 ring-inset ring-white/12 placeholder:text-ink-400 transition-shadow hover:ring-white/20 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-400 focus:outline-none disabled:bg-night-900 disabled:text-ink-300 text-base';
 
 interface FieldShellProps {
   label: ReactNode;
@@ -82,17 +83,17 @@ interface FieldShellProps {
 function FieldShell({ label, hint, error, optional, id, children, className }: FieldShellProps) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.95rem] font-bold text-ink-800">
+      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.95rem] font-medium text-white">
         <span>{label}</span>
-        {optional && <span className="text-sm font-normal text-ink-400">Optional</span>}
+        {optional && <span className="text-sm font-normal text-ink-300">Optional</span>}
       </label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-sm text-rose-700" role="alert">
+        <p className="mt-1.5 text-sm text-rose-300" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-sm text-ink-400">{hint}</p>
+        <p className="mt-1.5 text-sm text-ink-300">{hint}</p>
       ) : null}
     </div>
   );
@@ -118,7 +119,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         id={fid}
         aria-invalid={Boolean(error) || undefined}
-        className={cx(controlClass, error && 'ring-rose-400', className)}
+        className={cx(controlClass, error && 'ring-rose-400/60', className)}
         {...rest}
       />
     </FieldShell>
@@ -182,13 +183,13 @@ export function Toggle({
       className="flex w-full items-center justify-between gap-4 rounded-lg py-1 text-left"
     >
       <span>
-        <span className="block text-[0.95rem] font-bold text-ink-800">{label}</span>
-        {description && <span className="block text-sm text-ink-400">{description}</span>}
+        <span className="block text-[0.95rem] font-medium text-white">{label}</span>
+        {description && <span className="block text-sm text-ink-300">{description}</span>}
       </span>
       <span
         className={cx(
           'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors',
-          checked ? 'bg-[#1f9d55]' : 'bg-ink-200',
+          checked ? 'bg-[#1f9d55]' : 'bg-white/12',
         )}
       >
         <span className={cx('inline-block size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
@@ -205,8 +206,8 @@ export function Pill({ active, onClick, children }: { active: boolean; onClick: 
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-[0.95rem] font-bold transition-colors',
-        active ? 'bg-ink-800 text-white' : 'bg-white text-ink-700 ring-1 ring-inset ring-ink-200 hover:ring-ink-300',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-[0.95rem] font-medium transition-colors',
+        active ? 'bg-brand-500/20 text-white ring-1 ring-inset ring-brand-300/70 shadow-[0_0_20px_-6px_rgb(125_140_240/0.7)]' : 'bg-white/[0.03] text-ink-100 ring-1 ring-inset ring-white/12 hover:ring-white/25',
       )}
     >
       {active && <CheckCircle2 className="size-4" aria-hidden />}
@@ -242,23 +243,23 @@ export function ChoiceGroup<T extends string>({
             onClick={() => onChange(opt.value)}
             className={cx(
               'flex items-start gap-3 rounded-xl p-3.5 text-left transition-colors',
-              active ? 'bg-brand-50 ring-2 ring-brand-600' : 'bg-white ring-1 ring-ink-200 hover:ring-ink-300',
+              active ? 'bg-brand-500/10 ring-2 ring-brand-400 shadow-[0_0_28px_-10px_rgb(125_140_240/0.8)]' : 'bg-white/[0.03] ring-1 ring-white/12 hover:ring-white/25',
             )}
           >
             <span
               className={cx(
                 'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ring-2',
-                active ? 'bg-brand-600 ring-brand-600' : 'ring-ink-200',
+                active ? 'bg-brand-600 ring-brand-400' : 'ring-white/12',
               )}
             >
-              {active && <span className="size-2 rounded-full bg-white" />}
+              {active && <span className="size-2 rounded-full bg-night-850" />}
             </span>
             <span className="min-w-0">
-              <span className="flex items-center gap-2 font-bold text-ink-800">
+              <span className="flex items-center gap-2 font-medium text-white">
                 {opt.icon}
                 {opt.label}
               </span>
-              {opt.description && <span className="mt-0.5 block text-sm text-ink-500">{opt.description}</span>}
+              {opt.description && <span className="mt-0.5 block text-sm text-ink-200">{opt.description}</span>}
             </span>
           </button>
         );
@@ -270,21 +271,21 @@ export function ChoiceGroup<T extends string>({
 /* ── Surfaces & feedback ─────────────────────────────────── */
 
 export function Panel({ children, className, as: Tag = 'section' }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
-  return <Tag className={cx('rounded-2xl bg-white p-5 ring-1 ring-ink-100 sm:p-6', className)}>{children}</Tag>;
+  return <Tag className={cx('card p-5 sm:p-6', className)}>{children}</Tag>;
 }
 
 const toneClass: Record<StatusTone, string> = {
-  amber: 'bg-amber-100 text-amber-900',
-  indigo: 'bg-brand-100 text-brand-700',
-  sky: 'bg-sky-100 text-sky-900',
-  emerald: 'bg-emerald-100 text-emerald-900',
-  slate: 'bg-ink-100 text-ink-700',
-  rose: 'bg-rose-100 text-rose-800',
+  amber: 'bg-amber-400/15 text-amber-100',
+  indigo: 'bg-brand-500/20 text-brand-200',
+  sky: 'bg-sky-400/15 text-sky-100',
+  emerald: 'bg-emerald-400/15 text-emerald-100',
+  slate: 'bg-white/8 text-ink-100',
+  rose: 'bg-rose-500/15 text-rose-100',
 };
 
 export function Badge({ tone = 'slate', children, className }: { tone?: StatusTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-bold whitespace-nowrap', toneClass[tone], className)}>
+    <span className={cx('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium whitespace-nowrap', toneClass[tone], className)}>
       {children}
     </span>
   );
@@ -292,17 +293,17 @@ export function Badge({ tone = 'slate', children, className }: { tone?: StatusTo
 
 export function Alert({ tone = 'info', title, children, className }: { tone?: 'info' | 'error' | 'success' | 'warn'; title?: ReactNode; children?: ReactNode; className?: string }) {
   const styles = {
-    info: ['bg-brand-50 text-ink-800 ring-brand-100', Info, 'text-brand-600'],
-    error: ['bg-rose-50 text-rose-900 ring-rose-200', AlertCircle, 'text-rose-600'],
-    success: ['bg-emerald-50 text-emerald-900 ring-emerald-200', CheckCircle2, 'text-emerald-600'],
-    warn: ['bg-amber-50 text-amber-950 ring-amber-200', AlertCircle, 'text-amber-600'],
+    info: ['bg-brand-500/10 text-white ring-brand-400/25', Info, 'text-brand-300'],
+    error: ['bg-rose-500/10 text-rose-100 ring-rose-400/30', AlertCircle, 'text-rose-300'],
+    success: ['bg-emerald-400/10 text-emerald-100 ring-emerald-400/30', CheckCircle2, 'text-emerald-400'],
+    warn: ['bg-amber-400/10 text-amber-100 ring-amber-400/30', AlertCircle, 'text-amber-300'],
   } as const;
   const [cls, Icon, iconCls] = styles[tone];
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} className={cx('flex gap-3 rounded-xl p-4 ring-1', cls, className)}>
       <Icon className={cx('mt-0.5 size-5 shrink-0', iconCls)} aria-hidden />
       <div className="min-w-0 text-[0.95rem]">
-        {title && <p className="font-bold">{title}</p>}
+        {title && <p className="font-medium">{title}</p>}
         {children && <div className={title ? 'mt-0.5' : undefined}>{children}</div>}
       </div>
     </div>
@@ -311,8 +312,8 @@ export function Alert({ tone = 'info', title, children, className }: { tone?: 'i
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-ink-400" role="status">
-      <Loader2 className="size-5 animate-spin" aria-hidden />
+    <div className="flex flex-col items-center justify-center gap-3 py-20 text-sm text-ink-300" role="status">
+      <BookSpinner />
       <span>{label}</span>
     </div>
   );
@@ -322,8 +323,8 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-prose text-ink-500">{subtitle}</p>}
+        <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-prose text-ink-200">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -332,10 +333,10 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-ink-200 px-6 py-12 text-center">
-      {icon && <div className="mb-3 text-ink-300">{icon}</div>}
-      <h2 className="text-xl font-bold">{title}</h2>
-      {children && <p className="mt-1 max-w-sm text-ink-500">{children}</p>}
+    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-white/12 px-6 py-12 text-center">
+      {icon && <div className="mb-3 text-ink-400">{icon}</div>}
+      <h2 className="text-xl font-medium">{title}</h2>
+      {children && <p className="mt-1 max-w-sm text-ink-200">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -345,8 +346,8 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
 export function Detail({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[7rem_1fr] gap-3 py-1.5 text-[0.95rem]">
-      <dt className="text-ink-400">{label}</dt>
-      <dd className="min-w-0 break-words text-ink-800">{children}</dd>
+      <dt className="text-ink-300">{label}</dt>
+      <dd className="min-w-0 break-words text-white">{children}</dd>
     </div>
   );
 }

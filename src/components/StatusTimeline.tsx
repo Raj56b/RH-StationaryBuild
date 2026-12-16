@@ -42,31 +42,31 @@ export function StatusTimeline({ status, history, slot }: Props) {
             {!isLast && (
               <span
                 aria-hidden
-                className={cx('absolute top-8 left-[15px] h-[calc(100%-1.5rem)] w-0.5', i < lastActive ? 'bg-ink-800' : 'bg-ink-100')}
+                className={cx('absolute top-8 left-[15px] h-[calc(100%-1.5rem)] w-0.5', i < lastActive ? 'bg-brand-500' : 'bg-white/8')}
               />
             )}
             <span
               className={cx(
-                'relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                done && 'bg-ink-800 text-white',
-                current && 'bg-amber-400 text-ink-900 ring-4 ring-amber-100',
-                !done && !current && 'bg-white text-ink-300 ring-2 ring-ink-100',
+                'relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium',
+                done && 'bg-brand-500 text-white',
+                current && 'bg-amber-400 text-white ring-4 ring-amber-400/20',
+                !done && !current && 'bg-night-850 text-ink-400 ring-2 ring-white/8',
               )}
             >
               {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
             </span>
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className={cx('font-bold', done || current ? 'text-ink-800' : 'text-ink-300')}>
+                <p className={cx('font-medium', done || current ? 'text-white' : 'text-ink-400')}>
                   {stage.label}
                   {current && <span className="sr-only"> (current step)</span>}
                 </p>
-                {entry && (done || current) && <time className="text-sm text-ink-400">{dateTime(entry.created_at)}</time>}
+                {entry && (done || current) && <time className="text-sm text-ink-300">{dateTime(entry.created_at)}</time>}
               </div>
-              {current && notes.length === 0 && <p className="text-[0.95rem] text-ink-500">{stage.customerHint}</p>}
+              {current && notes.length === 0 && <p className="text-[0.95rem] text-ink-200">{stage.customerHint}</p>}
               {(done || current) &&
                 notes.map((n, k) => (
-                  <p key={k} className="mt-1 rounded-lg bg-paper px-3 py-2 text-[0.95rem] text-ink-700">
+                  <p key={k} className="mt-1 rounded-lg bg-night-900 px-3 py-2 text-[0.95rem] text-ink-100">
                     {n.note}
                   </p>
                 ))}
@@ -81,9 +81,9 @@ export function StatusTimeline({ status, history, slot }: Props) {
             <XCircle className="size-4" aria-hidden />
           </span>
           <div className="pt-1">
-            <p className="font-bold text-rose-700">Cancelled</p>
-            {cancelEntry && <time className="text-sm text-ink-400">{dateTime(cancelEntry.created_at)}</time>}
-            {cancelEntry?.note && <p className="mt-1 rounded-lg bg-rose-50 px-3 py-2 text-[0.95rem] text-rose-900">{cancelEntry.note}</p>}
+            <p className="font-medium text-rose-300">Cancelled</p>
+            {cancelEntry && <time className="text-sm text-ink-300">{dateTime(cancelEntry.created_at)}</time>}
+            {cancelEntry?.note && <p className="mt-1 rounded-lg bg-rose-500/10 px-3 py-2 text-[0.95rem] text-rose-100">{cancelEntry.note}</p>}
           </div>
         </li>
       )}
