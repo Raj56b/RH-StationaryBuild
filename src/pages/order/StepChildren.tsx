@@ -1,10 +1,11 @@
-import { BookOpen, ChevronDown, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { BookOpen, ChevronDown, PackagePlus, Sparkles, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { FileUploader } from '../../components/FileUploader';
-import { Alert, Button, ChoiceGroup, Input, Pill, Textarea, cx } from '../../components/ui';
+import { Alert, Button, Input, Textarea, cx } from '../../components/ui';
 import { siteConfig } from '../../config/siteConfig';
 import type { ChildDraft } from '../../lib/orders';
 import type { ManualItem, SavedChild } from '../../lib/types';
+import { AddChildCard, AddonChips, ServiceChoice, TypeItemsRow } from './ChildParts';
 import type { StepProps } from './shared';
 
 const fieldClass =
@@ -79,9 +80,7 @@ function ManualItems({ items, onChange }: { items: ManualItem[]; onChange: (item
           </ul>
         </>
       )}
-      <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => onChange([...items, { name: '', qty: 1, notes: '' }])}>
-        {items.length ? 'Add another item' : 'Type items instead'}
-      </Button>
+      <TypeItemsRow hasItems={items.length > 0} onClick={() => onChange([...items, { name: '', qty: 1, notes: '' }])} />
     </div>
   );
 }
@@ -169,15 +168,7 @@ function ChildCard({
 
           <div>
             <p className="mb-2 font-medium text-white">What do you need?</p>
-            <ChoiceGroup
-              name="Service type"
-              value={child.service_type}
-              onChange={(v) => onChange({ service_type: v })}
-              options={[
-                { value: 'full_package', label: 'Full package', description: 'We buy the books and stationery, then cover and label them.' },
-                { value: 'covering_only', label: 'Covering only', description: 'You already have the books. We cover and label them.' },
-              ]}
-            />
+            <ServiceChoice value={child.service_type} onChange={(v) => onChange({ service_type: v })} />
           </div>
 
           <div>
@@ -197,14 +188,15 @@ function ChildCard({
           </div>
 
           <div>
-            <p className="mb-3 font-medium text-white">Extra stationery</p>
-            <div className="flex flex-wrap gap-2">
-              {siteConfig.stationeryAddons.map((a) => (
-                <Pill key={a} active={child.addons.includes(a)} onClick={() => toggleAddon(a)}>
-                  {a}
-                </Pill>
-              ))}
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="flex items-center gap-2 font-medium text-white">
+                <PackagePlus className="size-5 text-ink-200" aria-hidden /> Extra stationery
+              </p>
+              <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors', child.addons.length ? 'bg-emerald-400/15 text-emerald-200' : 'bg-white/6 text-ink-300')}>
+                {child.addons.length ? `${child.addons.length} picked` : 'Tap to add'}
+              </span>
             </div>
+            <AddonChips items={siteConfig.stationeryAddons} selected={child.addons} onToggle={toggleAddon} />
             <Textarea
               wrapClassName="mt-4"
               label="Anything else"
@@ -249,13 +241,7 @@ export function StepChildren({ draft, errors, setChild, addChild, removeChild, a
           />
         );
       })}
-      <button
-        type="button"
-        onClick={addChild}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/12 p-5 font-medium text-ink-100 transition-colors hover:border-white/20 hover:bg-night-850"
-      >
-        <UserPlus className="size-5" aria-hidden /> Add another child (same delivery)
-      </button>
+      <AddChildCard onClick={addChild} />
     </div>
   );
 }
