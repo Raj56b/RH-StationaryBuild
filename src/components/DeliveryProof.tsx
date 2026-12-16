@@ -151,17 +151,27 @@ export function CustomerDeliveryConfirm({ order, onConfirmed }: { order: OrderWi
       </div>
 
       {code && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-paper p-4">
-          <div className="min-w-0 flex-1 basis-56">
-            <p className="flex items-center gap-2 font-bold text-ink-800">
-              <KeyRound className="size-4" aria-hidden /> Can’t sign on this phone?
-            </p>
-            <p className="text-[0.95rem] text-ink-600">Read this code to the delivery person instead. Only you can see it, so don’t share it before the books arrive.</p>
+        <>
+          <div className="my-5 flex items-center gap-3 text-sm font-bold text-ink-400" aria-hidden>
+            <span className="h-px flex-1 bg-ink-200" /> or <span className="h-px flex-1 bg-ink-200" />
           </div>
-          <p className="font-mono text-4xl font-extrabold tracking-[0.3em] text-ink-900 tabular-nums" aria-label={`Delivery code ${code.split('').join(' ')}`}>
-            {code}
-          </p>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-50 p-4 ring-2 ring-brand-200 sm:p-5">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="flex items-center gap-2 text-lg font-bold text-ink-900">
+                <KeyRound className="size-5 text-brand-600" aria-hidden /> Can’t sign on this phone?
+              </p>
+              <p className="mt-1 text-[0.95rem] text-ink-700">
+                Read this code to the delivery person instead. <strong>Only you can see it</strong>, so don’t share it before the books arrive.
+              </p>
+            </div>
+            <p
+              className="rounded-xl bg-white py-3 pr-2.5 pl-5 font-mono text-4xl font-extrabold tracking-[0.3em] text-ink-900 tabular-nums shadow-sm ring-1 ring-brand-200"
+              aria-label={`Delivery code ${code.split('').join(' ')}`}
+            >
+              {code}
+            </p>
+          </div>
+        </>
       )}
     </Panel>
   );
