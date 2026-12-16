@@ -70,6 +70,9 @@ export function friendlyError(err: unknown): string {
   if (m.includes('email not confirmed')) return 'Please confirm your email first. We sent you a link.';
   if (m.includes('password should be at least')) return 'Use a password with at least 6 characters.';
   if (m.includes('provider is not enabled') || m.includes('unsupported provider')) return 'That sign-in option isn’t switched on yet. Use your email and a password instead.';
+  if (m.includes('useraudience') || m.includes('not enabled for consumers') || m.includes('unauthorized_client'))
+    return `Microsoft sign-in isn’t fully set up yet, so it couldn’t sign you in. Please use Google or your email and a password for now. (Microsoft said: ${raw})`;
+  if (m.includes('access_denied') || m.includes('user cancelled') || m.includes('user canceled') || m.includes('declined')) return 'Sign-in was cancelled. Try again, or use your email and a password.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'We could not reach the server. Check your internet connection and try again.';
   if (m.includes('payload too large') || m.includes('maximum allowed size')) return 'That file is too large. Each file must be under 5 MB.';
   if (m.includes('mime type')) return 'That file type is not supported. Upload a photo (JPG, PNG) or a PDF.';

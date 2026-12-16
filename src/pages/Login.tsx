@@ -5,6 +5,7 @@ import { BrandMark } from '../components/Brand';
 import { SocialSignIn, useSocialProviders } from '../components/SocialSignIn';
 import { Alert, Button, Input } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { takeAuthRedirectError } from '../lib/authRedirectError';
 import { authRedirectUrl, friendlyError, isSupabaseConfigured, safeNextPath, supabase } from '../lib/supabase';
 
 type Mode = 'signin' | 'signup' | 'forgot';
@@ -19,7 +20,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // A refused Google / Microsoft sign-in lands here with its reason (see lib/authRedirectError).
+  const [error, setError] = useState(() => {
+    const redirectError = takeAuthRedirectError();
+    return redirectError ? friendlyError(new Error(redirectError)) : '';
+  });
   const [notice, setNotice] = useState('');
   const providers = useSocialProviders();
 

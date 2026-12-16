@@ -56,7 +56,7 @@ This gives parents with Outlook, Hotmail or Live addresses a one-tap sign-in, li
 2. In a new tab, go to [portal.azure.com](https://portal.azure.com) and sign in with any Microsoft account (an Outlook or Hotmail address is fine). It's free and needs no subscription for this.
 3. Search for **App registrations** at the top and open it, then click **New registration**:
    - **Name:** `BookReady`
-   - **Supported account types:** the option that includes **personal Microsoft accounts** (it reads "Accounts in any organizational directory and personal Microsoft accounts", or "Any Entra ID Tenant + Personal Microsoft accounts"). Without this, Hotmail and Outlook users can't sign in.
+   - **Supported account types:** the option that includes **personal Microsoft accounts** (it reads "Accounts in any organizational directory and personal Microsoft accounts", or "Any Entra ID Tenant + Personal Microsoft accounts"). Without this, Hotmail and Outlook users can't sign in. Don't pick "Personal Microsoft accounts only" either: Supabase signs in through Microsoft's shared "common" sign-in, which refuses apps set to personal-only (the error mentions `userAudience`).
    - **Redirect URI:** choose **Web** and paste the Callback URL from step 1.
    - Click **Register**.
 4. On the app's **Overview** page, copy the **Application (client) ID**.
@@ -247,6 +247,7 @@ Test it by placing an order. You should get the alerts within a few seconds. If 
 | Google sign-in returns to the wrong page or errors | Check the Site URL and Redirect URLs (step 2a) and the Google redirect URI (step 2c). |
 | No "Continue with Microsoft" button | Microsoft (Azure) isn't switched on in Supabase yet, or the page needs a reload (step 2d). |
 | Microsoft sign-in says the account can't be used, or "unauthorized_client" | The app registration doesn't allow personal accounts. In Azure, open the app → **Authentication** → **Supported account types** and choose the option with personal Microsoft accounts (step 2d.3). |
+| Microsoft sign-in says the request "is not valid for the application's 'userAudience' configuration" | The app is set to personal accounts only. In Azure, open the app → **Manifest**, change `"signInAudience"` to `"AzureADandPersonalMicrosoftAccount"`, and click **Save** (step 2d.3). |
 | Microsoft sign-in errors after working for months | The client secret expired. Make a new one and paste it into Supabase (step 2d.5–6). |
 | "Order not found" or empty Admin page | Make sure you ran `schema.sql` and promoted your account (step 3), then sign out and in again. |
 | Upload fails with a size error | Each file must be under 5 MB. Large phone photos are shrunk automatically; very large PDFs are not. |
