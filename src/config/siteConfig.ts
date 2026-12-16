@@ -83,7 +83,7 @@ export const siteConfig = {
     bankName: 'Commercial Bank',
     branch: 'Malabe',
     /** Name on the account, shown to customers paying by transfer. Leave empty to hide the line. */
-    accountName: '',
+    accountName: 'Rajeewa Udumalagala',
     accountNumber: '8860028500',
     referenceHint: 'Use your order code (for example ORD-2026-1042) as the payment reference.',
   },
