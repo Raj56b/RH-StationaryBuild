@@ -325,10 +325,13 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* Short pages (Track, Sign in): the light fades out before main ends, never a hard edge. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 8rem), transparent);
 }
 .neon-rig {
   position: absolute;
   top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   width: min(64rem, 90%);
@@ -376,7 +379,8 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
   top: 2px;
   left: -8%;
   right: -8%;
-  height: clamp(22rem, 78vh, 42rem);
+  /* Never taller than the page body, so on a short page the whole arch fits and fades. */
+  height: min(clamp(22rem, 78vh, 42rem), 100%);
   background:
     radial-gradient(ellipse 46% 54% at 50% 0%, rgb(255 215 252 / 0.72), rgb(236 140 230 / 0.42) 38%, transparent 76%),
     radial-gradient(ellipse 52% 100% at 50% 0%, rgb(176 100 255 / 0.7), rgb(120 70 230 / 0.48) 34%, rgb(82 70 210 / 0.26) 60%, transparent 85%);
@@ -433,7 +437,7 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
     width: 92%;
   }
   .neon-cone {
-    height: clamp(18rem, 60vh, 30rem);
+    height: min(clamp(18rem, 60vh, 30rem), 100%);
   }
 }
 .stage-grid {
