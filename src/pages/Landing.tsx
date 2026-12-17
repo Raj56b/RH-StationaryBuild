@@ -21,7 +21,7 @@ import {
   Type,
   Backpack,
 } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandMark, BrandName } from '../components/Brand';
 import { CoverPreview } from '../components/CoverPreview';
@@ -30,6 +30,7 @@ import { PublicTracker } from '../components/PublicTracker';
 import { ButtonLink, cx } from '../components/ui';
 import { siteConfig, type CoverDesignId } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
+import { applyLiquidGlass } from '../lib/liquidGlass';
 import { businessWaLink } from '../lib/whatsapp';
 
 const steps = [
@@ -137,6 +138,13 @@ export default function Landing() {
   const [design, setDesign] = useState<CoverDesignId>('classic');
   const sample = samples[design];
   const current = siteConfig.coverDesigns.find((d) => d.id === design);
+  // Glass cards bend the background along their edges (Chromium desktop; frosted glass elsewhere).
+  useEffect(() => {
+    const stop = applyLiquidGlass(document, 'main .glass', { blur: 5, bevel: 30, strength: 100, saturate: 1.6, after: 'brightness(0.92)' });
+    return () => {
+      stop();
+    };
+  }, []);
 
   return (
     <>
