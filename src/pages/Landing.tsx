@@ -1,34 +1,29 @@
 import {
-  Award,
   BookOpen,
   Camera,
   Check,
-  ChevronRight,
   ClipboardCheck,
   Globe2,
-  MapPin,
   MessageCircle,
   NotebookPen,
   PackageSearch,
   Palette,
   PenLine,
   Ruler,
-  School,
   ShieldCheck,
   Sparkles,
-  Star,
   Truck,
-  Type,
   Backpack,
 } from 'lucide-react';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { BrandMark, BrandName } from '../components/Brand';
+import { BrandMark } from '../components/Brand';
 import { CoverPreview } from '../components/CoverPreview';
 import { Reveal } from '../components/Motion';
+import { WorkflowShowcase } from '../components/WorkflowShowcase';
 import { PublicTracker } from '../components/PublicTracker';
 import { ButtonLink, cx } from '../components/ui';
-import { siteConfig, type CoverDesignId } from '../config/siteConfig';
+import { siteConfig } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
 import { applyAuroraGlass } from '../components/AuroraGlass';
 import { businessWaLink } from '../lib/whatsapp';
@@ -39,15 +34,6 @@ const steps = [
   { icon: ClipboardCheck, title: 'Approve the quote', body: 'We price every item and send you one clear total. Nothing is bought until you say yes.', glow: 'rgb(82 99 224 / 0.45)' },
   { icon: Truck, title: 'Delivered ready for school', body: 'Books arrive covered, wrapped in plastic, name-labelled and packed by child.', glow: 'rgb(63 213 196 / 0.32)' },
 ];
-
-const designIcons: Record<CoverDesignId, typeof Award> = { classic: Award, playful: Star, minimal: Type, school: School };
-
-const samples: Record<CoverDesignId, { name: string; school: string; grade: string; subject: string; notes?: string }> = {
-  classic: { name: 'Sanduni Perera', school: 'Visakha Vidyalaya', grade: '9', subject: 'Science' },
-  playful: { name: 'Kavin Fernando', school: 'St. Joseph’s College', grade: '2', subject: 'English' },
-  minimal: { name: 'Amaya Silva', school: 'Royal College', grade: '7', subject: 'Mathematics' },
-  school: { name: 'Nethmi Jayasuriya', school: 'Ananda College', grade: '5', subject: 'Sinhala', notes: 'Brown paper for all books' },
-};
 
 const packed = ['Exercise books, single rule', 'Mathematics textbook', 'Atlas', 'Ruler & Geometry Box', 'Color Pencils/Pastels'];
 
@@ -135,18 +121,20 @@ function LabelMock({ name, line, subject, accent, className }: { name: string; l
 
 export default function Landing() {
   const { user } = useAuth();
-  const [design, setDesign] = useState<CoverDesignId>('classic');
-  const sample = samples[design];
-  const current = siteConfig.coverDesigns.find((d) => d.id === design);
   // Glass cards: aurora glass (src/components/AuroraGlass.tsx, also kept in Raj56b/web-animations).
   useEffect(() => {
-    const stop = applyAuroraGlass('main .glass');
-    return stop;
+    const stop = applyAuroraGlass('main .glass:not(.wf)');
+    // The hero showcase is interactive: no hover lift or rim flow there.
+    const stopHero = applyAuroraGlass('main .glass.wf', { flow: false, lift: false });
+    return () => {
+      stop();
+      stopHero();
+    };
   }, []);
 
   return (
     <>
-      {/* Hero (the neon beam above it and the dune field behind it are in Layout): a window with the live cover chooser */}
+      {/* Hero (the neon beam above it and the dune field behind it are in Layout): the animated workflow showcase */}
       <section className="stage -mt-px">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10 md:pt-24 md:pb-32">
           <div className="hero-scrim">
@@ -181,81 +169,7 @@ export default function Landing() {
           </div>
 
           <Reveal delay={200} className="relative">
-            <div className="card rounded-[1.75rem] p-2.5 sm:p-4">
-              <div className="window-dots px-2 pt-1 pb-3" aria-hidden>
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className="grid gap-5 rounded-[1.25rem] bg-night-900/90 p-4 ring-1 ring-white/6 sm:grid-cols-[0.95fr_1.05fr] sm:p-6">
-                <div className="min-w-0">
-                  <BrandName className="text-2xl" />
-                  <p className="mt-1 text-sm text-ink-300">Pick a cover to preview it</p>
-                  <div className="mt-5 grid grid-cols-2 gap-1.5 sm:grid-cols-1" role="radiogroup" aria-label="Cover designs">
-                    {siteConfig.coverDesigns.map((d) => {
-                      const Icon = designIcons[d.id];
-                      const active = design === d.id;
-                      return (
-                        <button
-                          key={d.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => setDesign(d.id)}
-                          className={cx(
-                            'group flex min-w-0 items-center gap-3 rounded-xl p-2 text-left transition-all duration-300',
-                            active ? 'bg-white/7 ring-1 ring-white/12' : 'hover:bg-white/4',
-                          )}
-                        >
-                          <span
-                            className={cx(
-                              'flex size-9 shrink-0 items-center justify-center rounded-lg transition-all duration-300',
-                              active ? 'bg-gradient-to-br from-sky-400 to-brand-500 text-white shadow-[0_0_18px_-2px_rgb(56_189_248/0.6)]' : 'bg-white/6 text-ink-200',
-                            )}
-                          >
-                            <Icon className="size-4.5" aria-hidden />
-                          </span>
-                          <span className={cx('min-w-0 flex-1 text-sm leading-tight font-medium', active ? 'text-white' : 'text-ink-200')}>{d.name}</span>
-                          <ChevronRight
-                            className={cx('hidden size-4 shrink-0 transition-transform sm:block', active ? 'translate-x-0.5 text-white' : 'text-ink-400')}
-                            aria-hidden
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-5 hidden items-center gap-3 rounded-xl bg-white/4 p-3 ring-1 ring-white/8 sm:flex">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-600 text-night-950">
-                      <MapPin className="size-5" aria-hidden />
-                    </span>
-                    <span className="text-sm leading-snug">
-                      <span className="block font-medium text-white">Delivering to</span>
-                      <span className="block text-ink-300">{siteConfig.serviceArea}</span>
-                    </span>
-                  </div>
-                </div>
-                <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#f5f6fa] to-[#e3e6ef] px-4 pt-8 pb-4">
-                  <span className="absolute top-3 left-3 rounded-full bg-night-950/85 px-2.5 py-1 text-[11px] font-medium text-white">Live preview</span>
-                  <div key={design} className="cover-swap w-[62%] sm:w-[82%]">
-                    <div className="float">
-                      <CoverPreview
-                        design={design}
-                        childName={sample.name}
-                        school={sample.school}
-                        grade={sample.grade}
-                        subject={sample.subject}
-                        coverNotes={sample.notes}
-                        plastic="heavy_glossy"
-                      />
-                    </div>
-                  </div>
-                  <p className="mt-2 min-h-[3.2em] text-center text-xs leading-snug text-ink-600">{current?.description}</p>
-                </div>
-              </div>
-              <div className="flex justify-center pt-3" aria-hidden>
-                <span className="size-2 rounded-full bg-sky-400 shadow-[0_0_12px_2px_rgb(56_189_248/0.7)]" />
-              </div>
-            </div>
+            <WorkflowShowcase />
           </Reveal>
         </div>
       </section>
