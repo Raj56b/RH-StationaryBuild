@@ -268,7 +268,7 @@ export default function Landing() {
         <Reveal as="p" delay={100} className="mx-auto mt-6 max-w-xl text-ink-200">
           Four steps from book list to school bag, and only the first one is yours.
         </Reveal>
-        <ol className="glass-stage mt-14 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-14 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <Reveal as="li" key={s.title} delay={i * 90} className="card glass card-glow card-spot p-6" style={{ ['--glow' as string]: s.glow } as CSSProperties}>
               <div className="relative z-[1]">
@@ -331,7 +331,7 @@ export default function Landing() {
           </Reveal>
         </div>
 
-        <div className="glass-stage mt-12 grid gap-4 md:grid-cols-6">
+        <div className="mt-12 grid gap-4 md:grid-cols-6">
           <Reveal className="card glass card-glow card-spot flex flex-col p-6 md:col-span-3" style={{ ['--glow-x' as string]: '-15%', ['--glow-y' as string]: '45%' }}>
             <div className="relative z-[1] flex h-56 items-center justify-center gap-0 sm:h-64">
               <div className="w-32 -rotate-8 sm:w-40">
@@ -503,7 +503,7 @@ export default function Landing() {
       </section>
 
       {/* Final call: glowing-edge card with the things we buy */}
-      <section className="glass-stage mx-auto max-w-6xl px-4 pt-6">
+      <section className="mx-auto max-w-6xl px-4 pt-6">
         <Reveal className="card glass card-edge card-spot rounded-[2rem] p-2">
           <div className="dots relative z-[1] grid items-center gap-10 rounded-[1.6rem] bg-night-950/35 p-7 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_0_0_1px_rgb(255_255_255/0.05)] sm:p-12 md:grid-cols-[1.1fr_1fr]">
             <div>
