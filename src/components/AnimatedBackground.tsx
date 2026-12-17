@@ -123,7 +123,7 @@ uniform float uRipStrength;
 uniform vec4 uRip[${RIPPLES}];
 
 float swell(vec2 p, float t) {
-  p *= vec2(1.3, 0.8) / uWaveLen; // narrower across than deep: more mounds side by side
+  p *= vec2(1.05, 0.64) / uWaveLen; // narrower across than deep: more mounds side by side
   p.x += t * 0.18; // a slow sideways drift: the dunes roll in on a slight diagonal
   // Rows of rounded mounds rolling towards the camera: a swell broken up across the view
   // into lumps, with two crossing waves so no two mounds are alike.
