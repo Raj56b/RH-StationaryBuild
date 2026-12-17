@@ -2,92 +2,176 @@ import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../lib/curtain';
 
 /*
- * Cinematic silk light behind the home page.
- * - Ribbons: bundles of thin threads that twist and fold; additive blending makes them glow
- *   where they cross. Each sits at a depth: far ones are soft and out of focus and move less
- *   with the scroll, near ones are sharp and move more (parallax).
- * - Scrolling is the camera: it sweeps the ribbons, pushes in slightly, and fast scrolls stir
- *   them. At rest they drift slowly. On load they sweep in.
- * - Lens: a hot spot with an anamorphic streak, drifting bokeh specks, and a vignette.
- *   Film grain is a CSS layer on top (.silk-grain).
- * Reduced motion: one still frame.
+ * Cinematic aurora behind the home page, drawn by a WebGL fragment shader.
+ * Two curtains of light: each has a bright edge, a long glow on one side (the curtain),
+ * rays across it and silk threads along it. Scrolling is the camera: it turns the main
+ * curtain from a rising swoosh to falling vertical curtains to a diagonal sweep, and the
+ * light pours along the curtain as you scroll (faster scroll, stronger flow). At rest it
+ * drifts. Lens: a hot spot with an anamorphic streak and a vignette; film grain is a CSS
+ * layer (.silk-grain). Reduced motion: one still frame. No WebGL: nothing is drawn and the
+ * page keeps its plain dark background.
  */
 
-type Rgb = readonly [number, number, number];
+const vertex = `
+attribute vec2 a;
+void main() { gl_Position = vec4(a, 0.0, 1.0); }
+`;
 
-interface Ribbon {
-  /** 0 = far (soft, slow), 1 = near (sharp, fast). */
-  depth: number;
-  /** Centre as a fraction of the viewport. */
-  cx: number;
-  cy: number;
-  /** Axis angle in radians (negative tilts up to the right). */
-  angle: number;
-  /** Length as a multiple of the viewport diagonal. */
-  length: number;
-  /** Wave height and bundle width as fractions of the shorter viewport side. */
-  amp: number;
-  width: number;
-  /** Waves and folds along the ribbon. */
-  freq: number;
-  twist: number;
-  phase: number;
-  /** How far one full page scroll turns the ribbon's phase, and how far it slides it. */
-  scrollPhase: number;
-  scrollShift: number;
-  drift: number;
-  threads: number;
-  from: Rgb;
-  to: Rgb;
-  strength: number;
+const fragment = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uScroll;
+uniform float uEnergy;
+uniform float uIntro;
+uniform float uGain;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm2(vec2 p) { return 0.65 * noise(p) + 0.35 * noise(p * 2.03 + 7.1); }
+float fbm3(vec2 p) {
+  float s = 0.5 * noise(p);
+  p = p * 2.03 + vec2(1.7, 9.2);
+  s += 0.3 * noise(p);
+  p = p * 2.01 + vec2(4.3, 2.8);
+  return s + 0.2 * noise(p);
 }
 
-const violet: Rgb = [166, 108, 245];
-const pink: Rgb = [224, 90, 156];
-const teal: Rgb = [63, 213, 196];
-const indigo: Rgb = [110, 125, 240];
-const pale: Rgb = [220, 226, 255];
+// One curtain. u runs along it, d across it (d > 0 is the long glowing side).
+vec3 curtain(vec2 p, vec2 c, float ang, float bend, float reach, float flow, float seed, vec3 base, vec3 tip) {
+  vec2 q = p - c;
+  float cs = cos(ang);
+  float sn = sin(ang);
+  float u = cs * q.x + sn * q.y;
+  float v = -sn * q.x + cs * q.y;
+  float t = uTime;
+  float center = bend * u * u + 0.07 * sin(u * 2.2 + t * 0.25 + seed) + (fbm2(vec2(u * 1.1 + seed, t * 0.04 + flow * 0.05)) - 0.5) * 0.24;
+  float d = v - center;
 
-// Far to near: drawn in this order.
-const ribbons: Ribbon[] = [
-  { depth: 0.1, cx: 0.4, cy: 0.35, angle: -0.2, length: 1.7, amp: 0.22, width: 0.34, freq: 0.6, twist: 1.1, phase: 5.3, scrollPhase: 3, scrollShift: 0.3, drift: 0.03, threads: 12, from: indigo, to: teal, strength: 0.75 },
-  { depth: 0.55, cx: 0.45, cy: 0.62, angle: -0.3, length: 1.6, amp: 0.2, width: 0.15, freq: 0.7, twist: 1.2, phase: 2.1, scrollPhase: -5, scrollShift: 0.6, drift: -0.05, threads: 34, from: teal, to: indigo, strength: 0.85 },
-  { depth: 0.8, cx: 0.55, cy: 0.5, angle: -0.42, length: 1.5, amp: 0.16, width: 0.2, freq: 0.9, twist: 1.6, phase: 0, scrollPhase: 7, scrollShift: 0.8, drift: 0.07, threads: 42, from: violet, to: pink, strength: 1 },
-  { depth: 1, cx: 0.62, cy: 0.42, angle: -0.55, length: 1.4, amp: 0.1, width: 0.07, freq: 1.3, twist: 2.2, phase: 4.2, scrollPhase: 9, scrollShift: 1, drift: 0.09, threads: 18, from: pale, to: violet, strength: 0.75 },
-];
+  // Long soft glow on one side, a white-hot band hugging the edge, a quick fall-off on the other.
+  float glow = d > 0.0 ? exp(-d / reach) : exp(-d * d / (0.0015 + reach * reach * 0.03));
+  float core = d > 0.0 ? exp(-d / (reach * 0.2)) : exp(-d * d / 0.0012);
+  float edge = exp(-d * d / 0.0006);
+  // Soft rays across the curtain and fine threads along it; both pour along u with the flow.
+  float rays = fbm3(vec2(u * 9.0 + seed * 3.0, d * 1.0 - flow * 0.6));
+  float shade = 0.5 + 1.0 * rays * rays;
+  float threads = noise(vec2(u * 1.3 - flow, d * 70.0 + seed));
+  threads = threads * threads * threads;
+  // A finite curtain, brighter in places, so most of the frame stays dark.
+  float along = smoothstep(-1.25, -0.25, u) * (1.0 - smoothstep(0.25, 1.3, u));
+  along *= 0.3 + 0.95 * fbm2(vec2(u * 0.9 - flow * 0.35, seed + t * 0.03));
 
-/** Bokeh specks: fixed pseudo-random layout so every visit looks the same. */
-const specks = Array.from({ length: 22 }, (_, i) => {
-  const r = (n: number) => {
-    const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
-    return x - Math.floor(x);
-  };
-  return { x: r(1), y: r(2), size: 0.012 + r(3) * 0.05, depth: 0.2 + r(4) * 0.8, tint: r(5), twinkle: r(6) * 6.28 };
-});
+  vec3 col = mix(base, tip, smoothstep(0.0, reach * 1.6, max(d, 0.0)));
+  vec3 hot = mix(base, vec3(0.92, 1.0, 0.97), 0.55);
+  vec3 light = col * glow * 0.45 * shade + hot * core * 0.9 * shade + col * threads * 0.9 * exp(-abs(d) / (reach * 0.45));
+  return (light + vec3(0.85, 0.95, 1.0) * edge * 0.7) * along;
+}
 
-const rgba = (c: Rgb, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+void main() {
+  vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  // y down, in units of the shorter side, so a tall phone screen sees a slice of the light.
+  float m = min(uRes.x, uRes.y);
+  vec2 p = frag / m;
+  vec2 view = uRes / m;
+  float s = uScroll;
+  float t = uTime;
+  float intro = uIntro;
+  float flow = t * 0.12 + s * 7.0;
+
+  // Choreography: rising swoosh -> falling curtains -> diagonal sweep.
+  float ang = -0.4 + 1.75 * smoothstep(0.0, 0.35, s) + 0.95 * smoothstep(0.45, 0.95, s) - 0.6 * (1.0 - intro);
+  vec2 c = view * vec2(0.6 + 0.12 * sin(s * 5.0 + 0.6), 0.5 + 0.12 * sin(s * 3.7) - 0.15 * (1.0 - intro));
+  float reach = 0.2 + 0.16 * smoothstep(0.1, 0.5, s) + uEnergy * 0.1;
+
+  vec3 col = curtain(p, c, ang, 0.22, reach, flow, 0.0, vec3(0.2, 0.9, 0.74), vec3(0.58, 0.38, 0.98));
+  // A second, fainter fold just behind the first, nearly parallel so they layer instead of crossing.
+  vec2 c2 = c + vec2(-0.06 * view.x, 0.07) * (1.0 + sin(s * 4.0));
+  col += 0.45 * curtain(p, c2, ang + 0.22 + 0.12 * sin(s * 4.0 + t * 0.05), 0.12, reach * 0.7, flow * 1.25 + 3.0, 5.0, vec3(0.9, 0.38, 0.66), vec3(0.4, 0.45, 0.98));
+
+  // Hot spot riding the main curtain, with an anamorphic streak through it.
+  vec2 h = c + vec2(cos(ang), sin(ang)) * (0.15 * sin(s * 3.0 + t * 0.07));
+  vec2 dh = p - h;
+  float r2 = dot(dh, dh);
+  col += vec3(0.85, 0.97, 0.95) * (exp(-r2 * 30.0) * 0.85 + exp(-sqrt(r2) * 4.5) * 0.18);
+  col += vec3(0.6, 0.8, 1.0) * exp(-abs(dh.y) * 260.0) * exp(-abs(dh.x) * 2.2) * 0.45;
+
+  vec2 vq = frag / uRes - 0.5;
+  col *= 1.0 - smoothstep(0.35, 0.95, length(vq * vec2(1.0, 1.15)));
+  col *= intro * uGain;
+  col = 1.0 - exp(-col * 1.5);
+  gl_FragColor = vec4(col * 0.84 + vec3(0.0196, 0.0235, 0.051), 1.0);
+}
+`;
+
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+
+function compile(gl: WebGLRenderingContext, type: number, src: string) {
+  const sh = gl.createShader(type);
+  if (!sh) return null;
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    console.warn('Aurora shader:', gl.getShaderInfoLog(sh));
+    return null;
+  }
+  return sh;
+}
 
 export function SilkBackground() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    const gl = canvas?.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    if (!canvas || !gl) return;
+
+    const vs = compile(gl, gl.VERTEX_SHADER, vertex);
+    const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
+    const prog = gl.createProgram();
+    if (!vs || !fs || !prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+
+    // One triangle that covers the screen.
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uScroll = gl.getUniformLocation(prog, 'uScroll');
+    const uEnergy = gl.getUniformLocation(prog, 'uEnergy');
+    const uIntro = gl.getUniformLocation(prog, 'uIntro');
+    const uGain = gl.getUniformLocation(prog, 'uGain');
+
     const still = prefersReducedMotion();
     const phone = window.matchMedia('(max-width: 640px)').matches;
 
-    let w = 0;
-    let h = 0;
-    let scale = 1;
     const resize = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      // Below device resolution on purpose: the light is meant to be soft.
-      scale = Math.min(window.devicePixelRatio || 1, 2) * (phone ? 0.8 : 0.7);
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
+      // Well below device resolution: the light is soft, and it keeps phones cool.
+      const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (phone ? 0.55 : 0.6);
+      canvas.width = Math.max(1, Math.round(window.innerWidth * scale));
+      canvas.height = Math.max(1, Math.round(window.innerHeight * scale));
+      gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
     const progress = () => {
@@ -95,148 +179,18 @@ export function SilkBackground() {
       return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     };
 
-    const draw = (p: number, time: number, energy: number, intro: number) => {
-      const short = Math.min(w, h);
-      const diag = Math.hypot(w, h);
-      const steps = phone ? 44 : 64;
+    const draw = (scroll: number, time: number, energy: number, intro: number) => {
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, time);
+      gl.uniform1f(uScroll, scroll);
+      gl.uniform1f(uEnergy, energy);
+      gl.uniform1f(uIntro, intro);
+      gl.uniform1f(uGain, phone ? 0.72 : 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
 
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.clearRect(0, 0, w, h);
-
-      // Camera: a slow push-in as the page scrolls, plus the opening pull-back.
-      const zoom = 1 + p * 0.14 + (1 - intro) * 0.12;
-      ctx.translate(w / 2, h / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-w / 2, -h / 2);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-
-      // Bokeh: soft discs with a brighter rim, rising at their own depth.
-      for (const s of specks.slice(0, phone ? 12 : specks.length)) {
-        const y = (((s.y - p * s.depth * 1.4 - time * 0.004 * s.depth) % 1.2) + 1.2) % 1.2 - 0.1;
-        const x = s.x + Math.sin(time * 0.05 + s.twinkle) * 0.01;
-        const r = short * s.size * (1.4 - s.depth * 0.6);
-        const a = (0.05 + 0.07 * (0.5 + 0.5 * Math.sin(time * 0.6 + s.twinkle))) * intro;
-        const c = s.tint < 0.4 ? violet : s.tint < 0.7 ? teal : pale;
-        const g = ctx.createRadialGradient(x * w, y * h, 0, x * w, y * h, r);
-        g.addColorStop(0, rgba(c, a * 0.5));
-        g.addColorStop(0.8, rgba(c, a));
-        g.addColorStop(1, rgba(c, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x * w, y * h, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (const r of ribbons) {
-        const ph = r.phase + p * r.scrollPhase + time * r.drift + (1 - intro) * -2.5;
-        const angle = r.angle + Math.sin(p * Math.PI) * 0.18 * r.depth;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const cx = w * r.cx + Math.sin(p * Math.PI * 2 + r.phase) * w * r.scrollShift * 0.12;
-        const cy = h * r.cy - (p - 0.3) * h * r.scrollShift * 0.35;
-        const len = diag * r.length;
-        const amp = short * r.amp * (1 + energy * (0.4 + r.depth));
-        const width = short * r.width * (phone ? 1.25 : 1);
-        const threads = phone ? Math.ceil(r.threads * 0.7) : r.threads;
-        const focus = r.depth; // out of focus = wider, fainter threads
-        const fade = r.strength * intro * (phone ? 0.85 : 1);
-
-        // Colour runs along the ribbon and fades out at both ends.
-        const x0 = cx - (cos * len) / 2;
-        const y0 = cy - (sin * len) / 2;
-        const grad = ctx.createLinearGradient(x0, y0, x0 + cos * len, y0 + sin * len);
-        grad.addColorStop(0, rgba(r.from, 0));
-        grad.addColorStop(0.28, rgba(r.from, 1));
-        grad.addColorStop(0.5, rgba(pale, 1));
-        grad.addColorStop(0.72, rgba(r.to, 1));
-        grad.addColorStop(1, rgba(r.to, 0));
-        ctx.strokeStyle = grad;
-
-        const point = (u: number, t: number, i: number) => {
-          const s = (u - 0.5) * len;
-          const a = u * Math.PI * 2;
-          const wave = amp * (0.62 * Math.sin(a * r.freq + ph) + 0.38 * Math.sin(a * r.freq * 1.73 - ph * 0.8 + 1.3));
-          // Signed width: where it passes zero the threads cross, like a fold in silk.
-          const fold = width * Math.sin(u * Math.PI * r.twist + ph * 0.6);
-          const ripple = width * 0.06 * Math.sin(a * 3 + i * 0.7 + ph);
-          const off = wave + t * fold + ripple;
-          return [cx + s * cos - off * sin, cy + s * sin + off * cos] as const;
-        };
-        const line = (t: number, i: number) => {
-          ctx.beginPath();
-          for (let k = 0; k <= steps; k++) {
-            const [x, y] = point(k / steps, t, i);
-            if (k === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        };
-
-        // Haze, a brighter band, and (in focus only) a hot filament down the middle.
-        const passes: [number, number][] = [
-          [width * 1.1, 0.06],
-          [width * 0.35, 0.09],
-        ];
-        if (focus > 0.5) passes.push([2.2, 0.45 * focus]);
-        for (const [lw, alpha] of passes) {
-          ctx.globalAlpha = alpha * fade;
-          ctx.lineWidth = lw;
-          line(0, 0);
-        }
-
-        // Threads: brighter at the edges of the bundle, as light catches a fold.
-        ctx.lineWidth = (phone ? 1.1 : 0.9) + (1 - focus) * 7;
-        for (let i = 0; i < threads; i++) {
-          const t = i / (threads - 1) - 0.5;
-          const edge = Math.abs(t * 2);
-          ctx.globalAlpha = (0.1 + 0.34 * edge * edge) * fade * (0.25 + 0.75 * focus);
-          line(t, i);
-        }
-      }
-
-      // Hot spot where the light gathers, with an anamorphic streak through it.
-      const bx = w * (0.58 + Math.sin(p * Math.PI * 1.5 + time * 0.05) * 0.18);
-      const by = h * (0.48 + Math.cos(p * Math.PI * 1.2) * 0.12);
-      const br = short * (phone ? 0.5 : 0.42);
-      const pulse = 0.9 + 0.1 * Math.sin(time * 0.8);
-      ctx.globalAlpha = intro * pulse;
-      const bloom = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-      bloom.addColorStop(0, 'rgba(245,235,255,0.3)');
-      bloom.addColorStop(0.3, 'rgba(166,108,245,0.16)');
-      bloom.addColorStop(1, 'rgba(166,108,245,0)');
-      ctx.fillStyle = bloom;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.scale(1, 0.035);
-      const streakR = w * 0.75;
-      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, streakR);
-      halo.addColorStop(0, 'rgba(190,220,255,0.35)');
-      halo.addColorStop(0.4, 'rgba(110,125,240,0.12)');
-      halo.addColorStop(1, 'rgba(110,125,240,0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(-streakR, -streakR, streakR * 2, streakR * 2);
-      ctx.restore();
-      const core = ctx.createLinearGradient(bx - w * 0.45, 0, bx + w * 0.45, 0);
-      core.addColorStop(0, 'rgba(200,225,255,0)');
-      core.addColorStop(0.5, 'rgba(235,245,255,0.55)');
-      core.addColorStop(1, 'rgba(200,225,255,0)');
-      ctx.fillStyle = core;
-      ctx.fillRect(bx - w * 0.45, by - 0.75, w * 0.9, 1.5);
-
-      // Vignette: darken the edges of the frame (screen space, not zoomed).
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      const vig = ctx.createRadialGradient(w / 2, h * 0.48, short * 0.35, w / 2, h * 0.48, diag * 0.62);
-      vig.addColorStop(0, 'rgba(5,6,13,0)');
-      vig.addColorStop(1, 'rgba(5,6,13,0.85)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
+    const release = () => {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
 
     resize();
@@ -244,13 +198,14 @@ export function SilkBackground() {
     if (still) {
       const once = () => {
         resize();
-        draw(0.15, 0, 0, 1);
+        draw(0.12, 20, 0, 1);
       };
       once();
       canvas.classList.add('is-on');
       window.addEventListener('resize', once);
       return () => {
         window.removeEventListener('resize', once);
+        release();
       };
     }
 
@@ -267,13 +222,13 @@ export function SilkBackground() {
       const target = progress();
       const gap = target - p;
       p += gap * 0.07;
-      energy += (Math.min(Math.abs(gap) * 14, 0.55) - energy) * 0.06;
+      energy += (Math.min(Math.abs(gap) * 14, 0.6) - energy) * 0.06;
       const intro = easeOut((now - start) / introMs);
       const moving = intro < 1 || Math.abs(gap) > 0.0004 || energy > 0.01;
       // Full rate while anything moves; about 30 fps for the slow drift at rest.
       if (!moving && now - last < 32) return;
       last = now;
-      draw(p, (now - start) / 1000, energy, intro);
+      draw(p, (now - start) / 1000 + 20, energy, intro);
       if (!shown) {
         canvas.classList.add('is-on');
         shown = true;
@@ -284,6 +239,7 @@ export function SilkBackground() {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      release();
     };
   }, []);
 

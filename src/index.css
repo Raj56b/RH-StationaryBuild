@@ -271,6 +271,16 @@
 .hero-scrim h1 {
   text-shadow: 0 1px 14px rgb(5 6 13 / 0.85);
 }
+/* Over the aurora, text outside cards gets a soft dark shadow so the light never washes it
+   out. Gradient and outline lettering (transparent fill) would show the shadow through. */
+body:has(.silk-bg) main :where(h1, h2, h3, p, li):not(.card *) {
+  text-shadow:
+    0 0 3px rgb(5 6 13 / 0.7),
+    0 1px 14px rgb(5 6 13 / 0.85);
+}
+body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-outline-warm) {
+  text-shadow: none;
+}
 /* Film grain over the light (still behind the content), jittered a few times a second. */
 .silk-grain {
   position: fixed;
