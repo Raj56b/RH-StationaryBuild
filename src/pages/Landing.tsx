@@ -145,7 +145,7 @@ export default function Landing() {
         <div className="stage-light" aria-hidden />
         <div className="stage-grid" aria-hidden />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10 md:pt-24 md:pb-32">
-          <div>
+          <div className="hero-scrim">
             <Reveal as="p" className="text-grad text-lg font-medium">
               School books, sorted · {siteConfig.serviceArea}
             </Reveal>

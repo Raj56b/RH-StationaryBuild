@@ -7,6 +7,7 @@ import { businessWaLink } from '../lib/whatsapp';
 import { AccountChip, AccountSummary, Avatar } from './AccountMenu';
 import { BrandName } from './Brand';
 import { SetupBanner } from './SetupBanner';
+import { SilkBackground } from './SilkBackground';
 import { buttonClass, cx, Spinner } from './ui';
 import { WhatsAppFab } from './WhatsAppFab';
 
@@ -94,7 +95,8 @@ export function Layout() {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="isolate flex min-h-dvh flex-col">
+      {location.pathname === '/' && <SilkBackground />}
       <SetupBanner />
       <header className="no-print sticky top-0 z-40 border-b border-white/6 bg-night-950/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:h-[4.5rem]">
