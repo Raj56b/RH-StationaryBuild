@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import {
   BufferAttribute,
   BufferGeometry,
+  DepthTexture,
   Mesh,
   NormalBlending,
   PerspectiveCamera,
@@ -13,6 +14,7 @@ import {
   Vector3,
   Vector4,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from 'three';
 import { prefersReducedMotion } from '../lib/curtain';
 
@@ -79,7 +81,7 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
   backgroundColor: '#07060d',
   density: 1,
   voxelSize: 0.55,
-  roundness: 0.6,
+  roundness: 0.45,
   horizon: 0.56,
   curvature: 0.5,
   waveHeight: 1,
@@ -97,10 +99,12 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
   intro: true,
 };
 
-const DEPTH = 32; // how far the field runs (world units)
-const NEAR = 1.6; // first row, below the bottom of the frame
-const FOV = 40; // vertical
-const CAM_H = 1.6; // camera height above the mean surface
+// A long lens from further back: distance is compressed, so the voxels shrink slowly towards
+// the horizon and the mounds stack up in rows, as in a telephoto shot.
+const DEPTH = 52; // how far the field runs (world units)
+const NEAR = 5; // first row, below the bottom of the frame
+const FOV = 22; // vertical
+const CAM_H = 2.4; // camera height above the mean surface
 const RIPPLES = 8;
 
 const hex = (h: string) => {
@@ -119,7 +123,7 @@ uniform float uRipStrength;
 uniform vec4 uRip[${RIPPLES}];
 
 float swell(vec2 p, float t) {
-  p /= uWaveLen;
+  p *= vec2(1.3, 0.8) / uWaveLen; // narrower across than deep: more mounds side by side
   p.x += t * 0.18; // a slow sideways drift: the dunes roll in on a slight diagonal
   // Rows of rounded mounds rolling towards the camera: a swell broken up across the view
   // into lumps, with two crossing waves so no two mounds are alike.
@@ -130,7 +134,7 @@ float swell(vec2 p, float t) {
           + 0.18 * sin(-p.x * 0.55 + p.y * 0.97 + t * 0.85 + 4.0);
   h += uTurb * (0.3 * sin(p.x * 0.86 + p.y * 0.6 + t * 1.3)
               + 0.22 * sin(-p.x * 0.67 + p.y * 1.3 + t * 1.7 + 1.0));
-  return h * uWaveH * 0.62;
+  return h * uWaveH * 0.55;
 }
 
 // Rings spreading out from where the pointer touched the field.
@@ -164,7 +168,7 @@ void main() {
   vec2 p = vec2(position.x, s + uTravel);
   float h = surface(p);
   // The ground falls away towards the horizon and at the sides, like a planet's limb.
-  float drop = uCurve * (s * s * 0.0016 + position.x * position.x * 0.0055);
+  float drop = uCurve * (s * s * 0.0016 + position.x * position.x * 0.011);
   vec4 mv = modelViewMatrix * vec4(position.x, h - drop, -s, 1.0);
   gl_Position = projectionMatrix * mv;
   vP = p;
@@ -181,6 +185,7 @@ uniform vec3 uAccent;
 uniform vec3 uBg;
 uniform float uAmp;
 uniform float uSpacing;
+uniform float uStretch;
 uniform float uVoxel;
 uniform float uRound;
 uniform float uBright;
@@ -214,20 +219,22 @@ void main() {
   float crest = smoothstep(-0.4, 0.85, h / uAmp);
   float lit = (0.1 + 0.9 * crest) * (0.25 + 0.95 * diff * diff);
 
-  vec3 shade = mix(uBg + uColor * 0.04, uColor * 0.9, smoothstep(0.03, 0.45, lit));
+  vec3 shade = mix(uBg + uColor * 0.04, uColor * 0.78, smoothstep(0.03, 0.45, lit));
   shade = mix(shade, uAccent, smoothstep(0.35, 0.75, lit));
   // The very tops of the crests: a brighter lilac, close to white where the light is strongest.
   float tip = smoothstep(0.3, 0.9, crest) * smoothstep(0.25, 0.85, diff);
   // Softer on the nearest dunes, which sit right behind the page copy.
-  tip *= mix(0.45, 1.0, smoothstep(3.0, 10.0, vS));
-  lit *= mix(0.8, 1.0, smoothstep(3.0, 10.0, vS));
+  tip *= mix(0.45, 1.0, smoothstep(${(NEAR + 2).toFixed(1)}, ${(NEAR + 11).toFixed(1)}, vS));
+  lit *= mix(0.8, 1.0, smoothstep(${(NEAR + 2).toFixed(1)}, ${(NEAR + 11).toFixed(1)}, vS));
   shade = mix(shade, uAccent * 1.05, tip * 0.8);
   // Voxels cover only part of the ground, so each one is a little brighter than the light on it.
-  vec3 voxel = shade * 1.35 * uVoxBright;
+  vec3 voxel = shade * 1.2 * uVoxBright;
 
   // Voxels: squares lying on the ground, filtered to this pixel's footprint plus the depth of
   // field blur (both in cells).
-  vec2 cell = vP / uSpacing;
+  // Rows are spaced further apart than columns to make up for the low viewing angle, so each
+  // voxel reads as a square on screen rather than a flat sliver.
+  vec2 cell = vP / vec2(uSpacing, uSpacing * uStretch);
   vec2 w = fwidth(cell);
   float blur = uAperture * (max(vDepth - uFocusDepth, 0.0) * 0.1 + max(uFocusDepth - vDepth, 0.0) * 0.03);
   // A slightly wide filter keeps the fine middle distance free of moire.
@@ -255,13 +262,13 @@ void main() {
   // Haze towards the horizon; the far crests still glow through it.
   // It thickens quickly past the middle distance, so the far mounds lose their outlines.
   float fog = uHaze * 1.15 * smoothstep(uDepth * 0.2, uDepth * 0.85, vDepth);
-  vec3 hazeCol = mix(uBg, uColor, 0.28) + uAccent * (0.4 * lit + 0.3 * tip);
+  vec3 hazeCol = mix(uBg, uColor, 0.28) + uAccent * (0.65 * lit + 0.45 * tip);
   col = mix(col, hazeCol, fog);
   // The far edge of the field reads as a glowing arc.
   col += uAccent * uGlow * 0.08 * smoothstep(uDepth * 0.5, uDepth, vDepth) * (0.35 + crest);
 
   // The nearest rows sit a little darker, behind the copy at the bottom of the screen.
-  col *= mix(0.62, 1.0, smoothstep(${NEAR.toFixed(1)}, 9.0, vS));
+  col *= mix(0.62, 1.0, smoothstep(${NEAR.toFixed(1)}, ${(NEAR + 9).toFixed(1)}, vS));
   // Intro: light comes up from the horizon towards you, with a brighter front.
   col *= smoothstep(uReveal, uReveal + 3.0, vS);
   col += uAccent * uRevealEdge * 0.4 * exp(-abs(vS - uReveal - 1.5) * 1.1) * (0.3 + lit);
@@ -294,6 +301,47 @@ void main() {
   col += uColor * 0.2 * uGlow * exp(-above * 5.0) * centre;
   col += uAccent * 0.1 * uHaze * exp(-above * 22.0) * centre;
   gl_FragColor = vec4(mix(uBg, col, uBright), 1.0);
+}
+`;
+
+/* Depth of field, as a second pass over the rendered frame. Each pixel's blur grows with its
+   distance past the focus; it gathers a disc of neighbours, but only those blurred enough to
+   reach it, so soft far dunes spill over the sky and never over the sharp ones in front. */
+const dofVertex = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+const dofFragment = (taps: number) => /* glsl */ `
+#include <packing>
+uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform vec2 uTexel;
+uniform float uNear;
+uniform float uFar;
+uniform float uFocusFrom;
+uniform float uFocusTo;
+uniform float uMaxR;
+varying vec2 vUv;
+float coc(vec2 uv) {
+  float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);
+  return smoothstep(uFocusFrom, uFocusTo, z) * uMaxR;
+}
+void main() {
+  vec4 base = texture2D(tColor, vUv);
+  float radius = coc(vUv);
+  if (radius < 0.6) { gl_FragColor = base; return; }
+  vec3 sum = base.rgb;
+  float total = 1.0;
+  for (int i = 0; i < ${taps}; i++) {
+    float fi = float(i) + 0.5;
+    float d = sqrt(fi / ${taps}.0) * radius;
+    float a = fi * 2.39996; // golden angle: an even disc of samples
+    vec2 uv = vUv + vec2(cos(a), sin(a)) * d * uTexel;
+    float w = clamp(coc(uv) - d + 1.0, 0.0, 1.0);
+    sum += texture2D(tColor, uv).rgb * w;
+    total += w;
+  }
+  gl_FragColor = vec4(sum / total, 1.0);
 }
 `;
 
@@ -393,8 +441,9 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       uColor: { value: color },
       uAccent: { value: accent },
       uBg: { value: bg },
-      uAmp: { value: 0.62 * cfg.waveHeight * (0.85 + 0.52 * cfg.turbulence) },
+      uAmp: { value: 0.55 * cfg.waveHeight * (0.85 + 0.52 * cfg.turbulence) },
       uSpacing: { value: 0.03 },
+      uStretch: { value: 1 },
       uVoxel: { value: cfg.voxelSize },
       uRound: { value: cfg.roundness },
       uBright: { value: brightTarget.current },
@@ -462,9 +511,43 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
     const setSpacing = () => {
       const sBottom = CAM_H / Math.tan(pitch + Math.atan(tanV));
       const bottomWidth = 2 * sBottom * tanV * camera.aspect;
-      const px = (phone ? 10 : 16) / Math.max(0.25, cfg.density);
+      const px = (phone ? 6 : 7.5) / Math.max(0.25, cfg.density);
       fieldUniforms.uSpacing.value = (bottomWidth * px) / window.innerWidth;
+      // How much the ground is foreshortened a third of the way up the field.
+      const grazing = pitch + Math.atan(tanV) * 0.45;
+      fieldUniforms.uStretch.value = Math.min(4, Math.max(1, 0.8 / Math.sin(grazing)));
       fieldUniforms.uFocusDepth.value = sBottom + cfg.focus * (DEPTH - sBottom);
+    };
+
+    const target = new WebGLRenderTarget(1, 1);
+    target.depthTexture = new DepthTexture(1, 1);
+    const dofUniforms = {
+      tColor: { value: target.texture },
+      tDepth: { value: target.depthTexture },
+      uTexel: { value: new Vector2(1, 1) },
+      uNear: { value: camera.near },
+      uFar: { value: camera.far },
+      uFocusFrom: { value: 8 },
+      uFocusTo: { value: DEPTH },
+      uMaxR: { value: 0 },
+    };
+    const dofMaterial = new ShaderMaterial({
+      uniforms: dofUniforms,
+      vertexShader: dofVertex,
+      fragmentShader: dofFragment(phone ? 12 : 24),
+      depthTest: false,
+      depthWrite: false,
+    });
+    const dofQuad = new Mesh(new PlaneGeometry(2, 2), dofMaterial);
+    dofQuad.frustumCulled = false;
+    const post = new Scene();
+    post.add(dofQuad);
+    const buffer = new Vector2();
+    const draw = () => {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(post, camera);
     };
 
     const resize = () => {
@@ -474,7 +557,13 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.getDrawingBufferSize(skyUniforms.uRes.value);
+      renderer.getDrawingBufferSize(buffer);
+      target.setSize(buffer.x, buffer.y);
+      dofUniforms.uTexel.value.set(1 / buffer.x, 1 / buffer.y);
+      dofUniforms.uMaxR.value = cfg.aperture * 0.045 * buffer.y;
       setSpacing();
+      dofUniforms.uFocusFrom.value = fieldUniforms.uFocusDepth.value * 0.75;
+      dofUniforms.uFocusTo.value = DEPTH * 0.8;
       // The rows are sized to the frame: rebuild when its shape changes a lot.
       const aspect = w / h;
       if (Math.abs(aspect - builtAspect) / builtAspect > 0.15) {
@@ -493,6 +582,10 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       }
     };
     const dispose = () => {
+      target.depthTexture?.dispose();
+      target.dispose();
+      dofQuad.geometry.dispose();
+      dofMaterial.dispose();
       field.geometry.dispose();
       sky.geometry.dispose();
       fieldMaterial.dispose();
@@ -511,7 +604,7 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
         syncBright(brightTarget.current);
         fieldUniforms.uTime.value = 12;
         placeCamera(0);
-        renderer.render(scene, camera);
+        draw();
       };
       redrawStill.current = once;
       const onResize = () => {
@@ -629,7 +722,7 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       lastDrawn = now;
       fieldUniforms.uTime.value = time;
       placeCamera(time, parX, parY);
-      renderer.render(scene, camera);
+      draw();
       show();
     };
 
