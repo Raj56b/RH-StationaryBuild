@@ -64,7 +64,6 @@
 @property --b2y { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
 @property --ring-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --glass-hot { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --glass-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @layer base {
   html {
@@ -260,12 +259,13 @@
     radial-gradient(15rem circle at calc(var(--glow-x, -20%) + 35%) calc(var(--glow-y, -35%) + 35%), color-mix(in srgb, var(--glow, rgb(166 108 245 / 0.35)) 30%, transparent), transparent),
     linear-gradient(165deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.05));
 }
-/* The frame: a thin rim of light with a few bright, saturated spots (the site's pink, violet,
-   peach and teal) travelling slowly round it (--glass-a), each glowing softly inwards over
-   --glass-band. One mask does both: a hard 1.5px ring plus a soft inner band at 75%.
-   A faint white top light; the pointer brightens the rim near it. */
+/* The frame, lit from the top: bright spots in the site's pink, violet, peach and teal slide
+   slowly along the top edge (a repeating 900px strip, shifted one period per loop), glow softly down
+   into the card over --glass-band, and run a little way down the sides before fading out.
+   One mask: [top glow band] add [ring × fade-down] (ring = border-box minus content-box).
+   The pointer brightens the rim near it. */
 .glass::before {
-  --glass-band: 28px;
+  --glass-band: 36px;
   content: '';
   position: absolute;
   inset: 0;
@@ -278,45 +278,47 @@
   pointer-events: none;
   background:
     radial-gradient(10rem circle at var(--px, 50%) var(--py, 0%), rgb(255 235 250 / calc(var(--glass-hot) * 0.7)), transparent 70%),
-    conic-gradient(
-      from var(--glass-a),
+    repeating-linear-gradient(
+      90deg,
       transparent 0%,
-      rgb(236 72 180 / 0) 1%,
-      rgb(246 110 210 / 1) 9%,
-      rgb(236 72 180 / 0) 18%,
-      transparent 28%,
-      rgb(166 108 245 / 0) 30%,
-      rgb(186 140 255 / 1) 38%,
-      rgb(166 108 245 / 0) 47%,
-      transparent 56%,
-      rgb(240 138 108 / 0) 58%,
-      rgb(252 160 110 / 0.95) 66%,
-      rgb(240 138 108 / 0) 74%,
-      transparent 80%,
-      rgb(63 213 196 / 0) 82%,
-      rgb(95 230 215 / 0.9) 90%,
-      rgb(63 213 196 / 0) 98%,
-      transparent 100%
+      rgb(246 110 210 / 0) 2%,
+      rgb(246 110 210 / 1) 7%,
+      rgb(246 110 210 / 0) 12.5%,
+      rgb(186 140 255 / 0) 13%,
+      rgb(186 140 255 / 1) 18%,
+      rgb(186 140 255 / 0) 23.5%,
+      transparent 26%,
+      rgb(252 160 110 / 0) 27%,
+      rgb(252 160 110 / 0.95) 32%,
+      rgb(252 160 110 / 0) 37.5%,
+      rgb(95 230 215 / 0) 38%,
+      rgb(95 230 215 / 0.9) 43%,
+      rgb(95 230 215 / 0) 48.5%,
+      transparent 50%
     ),
-    linear-gradient(180deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.07) 30%, rgb(255 255 255 / 0.05) 70%, rgb(255 255 255 / 0.12));
+    linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06) 40%);
+  background-repeat: no-repeat, repeat-x, no-repeat;
+  /* The strip is 1800px with a 900px period, so a narrow card shows one or two broad glows. */
+  background-size: 100% 100%, 1800px 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
   -webkit-mask:
-    linear-gradient(to right, rgb(0 0 0 / 0.75), transparent var(--glass-band), transparent calc(100% - var(--glass-band)), rgb(0 0 0 / 0.75)),
-    linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent var(--glass-band), transparent calc(100% - var(--glass-band)), rgb(0 0 0 / 0.75)),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.3) calc(var(--glass-band) * 0.4), transparent var(--glass-band)),
+    linear-gradient(to bottom, #000, rgb(0 0 0 / 0.35) 30%, transparent 62%),
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
-  -webkit-mask-composite: source-over, source-over, xor, source-over;
+  -webkit-mask-composite: source-over, source-in, xor, source-over;
   mask:
-    linear-gradient(to right, rgb(0 0 0 / 0.75), transparent var(--glass-band), transparent calc(100% - var(--glass-band)), rgb(0 0 0 / 0.75)) add,
-    linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent var(--glass-band), transparent calc(100% - var(--glass-band)), rgb(0 0 0 / 0.75)) add,
+    linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.3) calc(var(--glass-band) * 0.4), transparent var(--glass-band)) add,
+    linear-gradient(to bottom, #000, rgb(0 0 0 / 0.35) 30%, transparent 62%) intersect,
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   mix-blend-mode: screen;
-  animation: glass-frame 18s linear infinite;
+  animation: glass-frame 20s linear infinite;
   animation-delay: calc(var(--d, 0ms) * -45);
 }
 @keyframes glass-frame {
   to {
-    --glass-a: 360deg;
+    background-position: 0 0, -900px 0, 0 0;
   }
 }
 .glass::after {
