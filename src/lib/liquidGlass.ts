@@ -44,8 +44,11 @@ export function liquidGlassSupported(): boolean {
 /** Displacement map for a w×h box with corner radius r: R/G = 0.5 + inward pull. */
 function drawMap(w: number, h: number, r: number, bevel: number): string {
   const k = 0.5; // map resolution (the filter stretches it back up)
-  const mw = Math.max(2, Math.round(w * k));
-  const mh = Math.max(2, Math.round(h * k));
+  // Drawn with a margin, then blurred and cropped: the blur smooths the seam where the pull turns
+  // from one edge to the next inside a corner, and the margin keeps the rim at full strength.
+  const pad = Math.round(bevel * 0.5);
+  const mw = Math.max(2, Math.round((w + pad * 2) * k));
+  const mh = Math.max(2, Math.round((h + pad * 2) * k));
   const c = document.createElement('canvas');
   c.width = mw;
   c.height = mh;
@@ -56,9 +59,9 @@ function drawMap(w: number, h: number, r: number, bevel: number): string {
   const hy = h / 2;
   const rr = Math.min(r, hx, hy);
   for (let j = 0; j < mh; j++) {
-    const py = (j + 0.5) / k - hy;
+    const py = (j + 0.5) / k - pad - hy;
     for (let i = 0; i < mw; i++) {
-      const px = (i + 0.5) / k - hx;
+      const px = (i + 0.5) / k - pad - hx;
       // Rounded-box distance (negative inside) and the outward normal.
       const qx = Math.abs(px) - (hx - rr);
       const qy = Math.abs(py) - (hy - rr);
@@ -90,7 +93,13 @@ function drawMap(w: number, h: number, r: number, bevel: number): string {
     }
   }
   ctx.putImageData(img, 0, 0);
-  return c.toDataURL('image/png');
+  const out = document.createElement('canvas');
+  out.width = Math.max(2, Math.round(w * k));
+  out.height = Math.max(2, Math.round(h * k));
+  const octx = out.getContext('2d')!;
+  octx.filter = `blur(${Math.max(1, bevel * k * 0.22).toFixed(1)}px)`;
+  octx.drawImage(c, -pad * k, -pad * k);
+  return out.toDataURL('image/png');
 }
 
 /**

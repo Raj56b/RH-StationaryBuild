@@ -64,6 +64,7 @@
 @property --b2y { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
 @property --ring-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --glass-hot { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --glass-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @layer base {
   html {
@@ -240,8 +241,8 @@
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(0.9);
   backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(0.9);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.07),
-    inset 0 1px 1px rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.2),
     /* light caught inside the rim, then the glow it gives off */
     inset 0 0 26px rgb(196 160 255 / 0.16),
     0 0 0 1px rgb(196 160 255 / 0.12),
@@ -262,7 +263,11 @@
     radial-gradient(15rem circle at calc(var(--glow-x, -20%) + 35%) calc(var(--glow-y, -35%) + 35%), color-mix(in srgb, var(--glow, rgb(166 108 245 / 0.35)) 45%, transparent), transparent),
     linear-gradient(165deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.05));
 }
-.glass:not(.card-edge)::before {
+/* The frame: light pooled along the inside of the edge, brightest at the rim and fading inwards
+   over --glass-band. Coloured highlights in the site's violet, pink, teal and indigo drift slowly
+   round it (--glass-a); a white top light; the pointer brightens the rim near it. */
+.glass::before {
+  --glass-band: 16px;
   content: '';
   position: absolute;
   inset: 0;
@@ -270,15 +275,41 @@
   width: auto;
   aspect-ratio: auto;
   filter: none;
-  padding: 1px;
+  padding: 0;
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(12rem circle at var(--px, 50%) var(--py, 0%), rgb(255 255 255 / calc(var(--glass-hot) * 0.5)), transparent 70%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(225 205 255 / 0.25) 30%, rgb(210 185 255 / 0.18) 70%, rgb(225 200 255 / 0.4));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    radial-gradient(12rem circle at var(--px, 50%) var(--py, 0%), rgb(255 255 255 / calc(var(--glass-hot) * 0.55)), transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 22%),
+    conic-gradient(
+      from var(--glass-a),
+      rgb(166 108 245 / 0.85),
+      rgb(224 90 156 / 0.7) 11%,
+      rgb(224 90 156 / 0) 23%,
+      rgb(63 213 196 / 0.6) 37%,
+      rgb(125 140 240 / 0.7) 49%,
+      rgb(125 140 240 / 0) 62%,
+      rgb(240 138 108 / 0.45) 74%,
+      rgb(224 90 156 / 0.6) 84%,
+      rgb(166 108 245 / 0.85)
+    ),
+    linear-gradient(rgb(225 210 255 / 0.18), rgb(225 210 255 / 0.18));
+  -webkit-mask:
+    linear-gradient(to right, #000, transparent var(--glass-band), transparent calc(100% - var(--glass-band)), #000),
+    linear-gradient(to bottom, #000, transparent var(--glass-band), transparent calc(100% - var(--glass-band)), #000);
+  -webkit-mask-composite: source-over;
+  mask:
+    linear-gradient(to right, #000, transparent var(--glass-band), transparent calc(100% - var(--glass-band)), #000) add,
+    linear-gradient(to bottom, #000, transparent var(--glass-band), transparent calc(100% - var(--glass-band)), #000);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  animation: glass-frame 16s linear infinite;
+  animation-delay: calc(var(--d, 0ms) * -40);
+}
+@keyframes glass-frame {
+  to {
+    --glass-a: 360deg;
+  }
 }
 .glass::after {
   content: '';
@@ -314,6 +345,9 @@
   }
   .glass:hover::after {
     transition: none;
+  }
+  .glass::before {
+    animation: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
