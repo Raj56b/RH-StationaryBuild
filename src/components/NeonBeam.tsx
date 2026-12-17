@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../lib/curtain';
 
 /**
- * A neon tube just under the header that switches on once and stays lit: it draws out from
+ * A neon tube flush under the header (every page, mounted once in Layout, so it stays lit
+ * across route changes) that switches on once and stays lit: it draws out from
  * the centre, flickers as it catches, then its light floods down in a soft arch. It waits
  * for the boot loader to lift (first visit) or the route curtain to open, so the switch-on
  * is seen. Styles: `.neon*` in index.css. Reduced motion: lit from the start.
@@ -39,7 +40,7 @@ export function NeonBeam() {
   }, []);
 
   return (
-    <div ref={ref} className="neon" aria-hidden>
+    <div ref={ref} className="neon no-print" aria-hidden>
       <div className="neon-rig">
         <div className="neon-cone" />
         <div className="neon-halo" />

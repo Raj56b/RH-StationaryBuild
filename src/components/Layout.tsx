@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { businessWaLink } from '../lib/whatsapp';
 import { AccountChip, AccountSummary, Avatar } from './AccountMenu';
 import { BrandName } from './Brand';
+import { NeonBeam } from './NeonBeam';
 import { SetupBanner } from './SetupBanner';
 import { SilkBackground } from './SilkBackground';
 import { buttonClass, cx, Spinner } from './ui';
@@ -146,7 +147,8 @@ export function Layout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="relative flex-1">
+        <NeonBeam />
         <div key={location.pathname} className="page-enter">
           <Suspense fallback={<Spinner />}>
             <Outlet />

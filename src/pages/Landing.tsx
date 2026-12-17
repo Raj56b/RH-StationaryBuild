@@ -26,7 +26,6 @@ import { Link } from 'react-router-dom';
 import { BrandMark, BrandName } from '../components/Brand';
 import { CoverPreview } from '../components/CoverPreview';
 import { Reveal } from '../components/Motion';
-import { NeonBeam } from '../components/NeonBeam';
 import { PublicTracker } from '../components/PublicTracker';
 import { ButtonLink, cx } from '../components/ui';
 import { siteConfig, type CoverDesignId } from '../config/siteConfig';
@@ -141,9 +140,8 @@ export default function Landing() {
 
   return (
     <>
-      {/* Hero: neon beam under the header, perspective floor, and a window with the live cover chooser */}
+      {/* Hero (the neon beam above it is in Layout): perspective floor, and a window with the live cover chooser */}
       <section className="stage -mt-px">
-        <NeonBeam />
         <div className="stage-grid" aria-hidden />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10 md:pt-24 md:pb-32">
           <div className="hero-scrim">

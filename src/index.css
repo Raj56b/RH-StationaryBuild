@@ -316,7 +316,8 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
     radial-gradient(ellipse 60% 60% at 85% 60%, rgb(82 99 224 / 0.16), transparent 70%);
 }
 
-/* Neon beam (NeonBeam.tsx). Switches on once when .is-on is added, then stays lit:
+/* Neon beam (NeonBeam.tsx, in Layout at the top of <main>, flush under the header on every
+   page). Switches on once when .is-on is added, then stays lit:
    the tube draws out from the centre, flickers as it catches, the light floods down. */
 .neon {
   position: absolute;
@@ -335,7 +336,7 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
 }
 .neon-tube {
   position: absolute;
-  top: 12px;
+  top: 0;
   left: 0;
   right: 0;
   height: 4px;
@@ -372,7 +373,7 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
 /* The light it casts: a bright pink-white core inside a violet arch, fading to indigo. */
 .neon-cone {
   position: absolute;
-  top: 13px;
+  top: 2px;
   left: -8%;
   right: -8%;
   height: clamp(22rem, 78vh, 42rem);
@@ -386,7 +387,7 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
 /* A brief surge of light round the tube as it catches; settles to a steady glow. */
 .neon-halo {
   position: absolute;
-  top: -2.5rem;
+  top: -3.25rem;
   left: -6%;
   right: -6%;
   height: 6.5rem;
