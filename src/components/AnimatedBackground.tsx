@@ -86,7 +86,7 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
   curvature: 0.5,
   waveHeight: 1,
   waveLength: 1,
-  speed: 0.5,
+  speed: 0.35,
   turbulence: 0.4,
   brightness: 1,
   glow: 1,
