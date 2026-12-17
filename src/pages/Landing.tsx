@@ -140,9 +140,8 @@ export default function Landing() {
 
   return (
     <>
-      {/* Hero (the neon beam above it is in Layout): perspective floor, and a window with the live cover chooser */}
+      {/* Hero (the neon beam above it and the dune field behind it are in Layout): a window with the live cover chooser */}
       <section className="stage -mt-px">
-        <div className="stage-grid" aria-hidden />
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10 md:pt-24 md:pb-32">
           <div className="hero-scrim">
             <Reveal as="p" className="text-grad text-lg font-medium">

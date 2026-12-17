@@ -7,132 +7,255 @@ import {
   NormalBlending,
   PerspectiveCamera,
   PlaneGeometry,
-  Points,
   Scene,
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
 } from 'three';
 import { prefersReducedMotion } from '../lib/curtain';
 
 /*
  * Cinematic voxel dunes behind every page (Three.js, rendered once in Layout).
- * A long-lens camera looks low across a field of small square dots. Dunes roll through the
- * field towards the viewer; light from above and behind brightens their tops and leaves the
- * faces towards you in shadow. Near dots are sharp, far ones blur into a violet haze that
- * meets the sky glow on the horizon. Scrolling pushes the dunes towards you, lifts and tilts
- * the camera, and fast scrolls swell the waves. On load the field lights up front to back.
- * Full strength on the home page, softer elsewhere so forms stay calm.
- * The dots stay fixed and the waves move through them, so they are drawn far to near once
- * (painter's order) with no sorting. Phones get fewer dots; the loop stops while the tab is
- * hidden; reduced motion: one still frame. Without WebGL the CSS sky (.field-sky) shows.
+ * A low camera looks across a rolling field. The field is one solid, dark surface; the voxels
+ * are a pattern of small squares lying flat on it, worked out per pixel and filtered to the
+ * pixel's footprint, so near squares are crisp, the middle distance becomes a fine mesh and
+ * the far dunes melt into smooth light. The crests catch a lilac light from behind, the
+ * troughs fall into shadow, haze and a glowing arc sit on the horizon, and depth of field
+ * softens everything away from the focus.
+ * Scrolling flies the camera forward over the field; the waves roll in on their own. Moving
+ * the mouse leaves a wake, and a click or tap (not on a link or button) drops a ripple. On
+ * load the light comes up from the horizon towards you. Full strength on the home page,
+ * softer elsewhere so forms stay calm.
+ * Phones get a lighter mesh; the loop stops while the tab is hidden; reduced motion: one
+ * still frame, no ripples. Without WebGL the CSS sky (.field-sky) shows.
  */
 
-const DEPTH = 30; // how far the field runs (world units)
-const NEAR = 2.3; // first row, just below the bottom of the frame
-const FOV = 30; // a long lens: flatter perspective, cinematic compression
-const CURVE = 0.0012; // how fast the ground falls away towards the horizon
+export interface AnimatedBackgroundProps {
+  /** Field colour in the troughs and the distance. */
+  color?: string;
+  /** Colour the crests and the horizon light up in. */
+  accentColor?: string;
+  /** Sky and shadow colour. */
+  backgroundColor?: string;
+  /** More voxels (finer pixels) above 1. */
+  density?: number;
+  /** Size of each voxel as a share of the grid spacing. */
+  voxelSize?: number;
+  /** Corner rounding, 0 (square) to 1 (round). */
+  roundness?: number;
+  /** Height of the far edge of the field, as a fraction of the screen from the top. */
+  horizon?: number;
+  /** How much the field curves away at the sides. */
+  curvature?: number;
+  waveHeight?: number;
+  /** Lower values give a choppier surface. */
+  waveLength?: number;
+  /** How fast the waves roll in. */
+  speed?: number;
+  /** Smaller crossing waves riding on the swell. */
+  turbulence?: number;
+  brightness?: number;
+  /** Light along the horizon. */
+  glow?: number;
+  /** Atmosphere towards the horizon. */
+  haze?: number;
+  /** Soft glow around the brightest voxels. */
+  bloom?: number;
+  /** Distance in sharp focus, 0 (nearest voxels) to 1 (horizon). */
+  focus?: number;
+  /** Depth of field: higher softens voxels away from the focus. */
+  aperture?: number;
+  /** Strength of the pointer wake and click ripples. */
+  ripples?: number;
+  interactive?: boolean;
+  intro?: boolean;
+}
+
+const DEFAULTS: Required<AnimatedBackgroundProps> = {
+  color: '#5227FF',
+  accentColor: '#B19EEF',
+  backgroundColor: '#07060d',
+  density: 1,
+  voxelSize: 0.55,
+  roundness: 0.2,
+  horizon: 0.56,
+  curvature: 0.5,
+  waveHeight: 1,
+  waveLength: 1,
+  speed: 0.5,
+  turbulence: 0.4,
+  brightness: 1,
+  glow: 1,
+  haze: 0.7,
+  bloom: 0.5,
+  focus: 0.25,
+  aperture: 0.35,
+  ripples: 1,
+  interactive: true,
+  intro: true,
+};
+
+const DEPTH = 32; // how far the field runs (world units)
+const NEAR = 1.6; // first row, below the bottom of the frame
+const FOV = 40; // vertical
+const CAM_H = 1.7; // camera height above the mean surface
+const RIPPLES = 8;
 
 const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
   return new Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
 
-const fieldVertex = /* glsl */ `
+/* Shared by both shaders, so the surface the vertices sit on and the one the pixels light
+   are the same. p = (x, distance into the field). */
+const surfaceGlsl = /* glsl */ `
 uniform float uTime;
-uniform float uFlow;
-uniform float uHeight;
-uniform float uEnergy;
-uniform float uReveal;
-uniform float uScale;
-uniform float uFocus;
-uniform float uAperture;
-uniform float uDepth;
-uniform float uCurve;
-attribute float aCell;
-varying float vLight;
-varying float vHaze;
-varying float vAlpha;
-varying float vBlur;
+uniform float uWaveH;
+uniform float uWaveLen;
+uniform float uTurb;
+uniform float uRipStrength;
+uniform vec4 uRip[${RIPPLES}];
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+float swell(vec2 p, float t) {
+  p /= uWaveLen;
+  // Long crests running across the view, rolling towards the camera, bent by slower swells.
+  float h = 0.55 * sin(p.y * 1.1 + 0.75 * sin(p.x * 0.19 + 1.3) + t)
+          + 0.30 * sin(p.y * 0.52 - p.x * 0.16 + t * 0.62 + 2.1)
+          + 0.18 * sin(p.x * 0.31 + p.y * 0.2 - t * 0.35 + 4.0);
+  h += uTurb * (0.3 * sin(p.x * 0.86 + p.y * 0.6 + t * 1.3)
+              + 0.22 * sin(-p.x * 0.67 + p.y * 1.3 + t * 1.7 + 1.0));
+  return h * uWaveH * 0.8;
 }
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+
+// Rings spreading out from where the pointer touched the field.
+float ripple(vec2 p) {
+  float h = 0.0;
+  for (int i = 0; i < ${RIPPLES}; i++) {
+    vec4 r = uRip[i]; // x, distance, age (s), strength
+    if (r.w <= 0.0) continue;
+    float d = length(p - r.xy);
+    float k = d - r.z * 2.4;
+    h += r.w * 0.2 * sin(k * 3.4) * exp(-k * k * 0.5) * exp(-r.z * 0.85) / (1.0 + d * 0.35);
+  }
+  return h * uRipStrength;
 }
-// Dunes: long crests running across the view, bent and broken up by slower waves.
-float dunes(vec2 p, float t) {
-  float h = 0.62 * sin(p.y * 1.05 + 0.9 * sin(p.x * 0.28 + 1.3) + t * 0.55)
-          + 0.33 * sin(p.y * 0.47 - p.x * 0.21 - t * 0.32 + 2.1)
-          + 0.22 * sin(p.x * 0.55 + p.y * 0.3 + t * 0.4);
-  return h + (noise(p * vec2(0.35, 0.5) + vec2(t * 0.05, 0.0)) - 0.5) * 0.7;
+
+float surface(vec2 p) {
+  return swell(p, uTime) + ripple(p);
 }
+`;
+
+const fieldVertex = /* glsl */ `
+${surfaceGlsl}
+uniform float uTravel;
+uniform float uCurve;
+varying vec2 vP;
+varying float vS;
+varying float vDepth;
 
 void main() {
-  float s = position.z; // distance into the scene
-  vec2 q = vec2(position.x, s + uFlow); // the dunes travel towards the camera with the flow
-  float t = uTime;
-  float reveal = smoothstep(uReveal, uReveal - 5.0, s);
-  float amp = uHeight * (1.0 + uEnergy * 0.5) * reveal;
-  float h = dunes(q, t) * amp;
-  // Slope from two nearby samples, for the lighting.
-  float e = 0.08;
-  float hx = (dunes(q + vec2(e, 0.0), t) * amp - h) / e;
-  float hs = (dunes(q + vec2(0.0, e), t) * amp - h) / e;
-  vec3 n = normalize(vec3(-hx, 1.0, hs));
-  vLight = clamp(dot(n, normalize(vec3(0.15, 1.0, -0.6))), 0.0, 1.0);
-
-  vec3 p = vec3(position.x, h - s * s * uCurve - position.x * position.x * 0.004, -s);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  float depth = -mv.z;
-  // Depth of field: sharp at the focus, blurring mostly with distance.
-  float blur = clamp(max(depth - uFocus, 0.0) * uAperture + max(uFocus - depth, 0.0) * uAperture * 0.4, 0.0, 1.2);
-  gl_PointSize = aCell * 0.7 * (1.0 + blur * 1.6) * uScale / depth;
+  float s = position.z;
+  vec2 p = vec2(position.x, s + uTravel);
+  float h = surface(p);
+  // The ground falls away towards the horizon and at the sides, like a planet's limb.
+  float drop = uCurve * (s * s * 0.0016 + position.x * position.x * 0.0055);
+  vec4 mv = modelViewMatrix * vec4(position.x, h - drop, -s, 1.0);
   gl_Position = projectionMatrix * mv;
-
-  // Haze thickens with distance but never fully hides the shape of the far dunes.
-  vHaze = smoothstep(uFocus * 2.2, uDepth, depth) * 0.72;
-  // The nearest rows sink into shadow, like the dark foreground of a low shot, and stay quiet
-  // behind the copy at the bottom of the screen.
-  float front = mix(0.45, 1.0, smoothstep(2.3, 6.5, s));
-  vAlpha = reveal * front * smoothstep(uDepth, uDepth * 0.82, s) / (1.0 + blur * 1.8);
-  vBlur = clamp(blur, 0.0, 1.0);
+  vP = p;
+  vS = s;
+  vDepth = -mv.z;
 }
 `;
 
 const fieldFragment = /* glsl */ `
-uniform vec3 uDark;
-uniform vec3 uBase;
-uniform vec3 uLit;
-uniform vec3 uHaze;
+precision highp float;
+${surfaceGlsl}
+uniform vec3 uColor;
+uniform vec3 uAccent;
+uniform vec3 uBg;
+uniform float uAmp;
+uniform float uSpacing;
+uniform float uVoxel;
+uniform float uRound;
 uniform float uBright;
-varying float vLight;
-varying float vHaze;
-varying float vAlpha;
-varying float vBlur;
+uniform float uVoxBright;
+uniform float uGlow;
+uniform float uHaze;
+uniform float uBloom;
+uniform float uFocusDepth;
+uniform float uAperture;
+uniform float uDepth;
+uniform float uReveal;
+uniform float uRevealEdge;
+varying vec2 vP;
+varying float vS;
+varying float vDepth;
+
+// Box-filtered pulse train: share of [x - w/2, x + w/2] covered by pulses of width d centred
+// in each cell. Exact at any filter width, so the pattern fades to its average, not to noise.
+float pulseInt(float x, float d) { return floor(x) * d + clamp(fract(x) - 0.5 + 0.5 * d, 0.0, d); }
+float pulse(float x, float w, float d) { return (pulseInt(x + 0.5 * w, d) - pulseInt(x - 0.5 * w, d)) / w; }
 
 void main() {
-  // A square dot with slightly rounded corners; out of focus it softens into a disc.
-  vec2 c = gl_PointCoord - 0.5;
-  float r = mix(0.09, 0.42, vBlur);
-  float soft = 0.02 + 0.06 * vBlur;
-  vec2 q = abs(c) - vec2(0.42 - r);
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-  float a = (1.0 - smoothstep(-soft, soft, d)) * vAlpha;
-  if (a < 0.004) discard;
+  // Lighting from the surface itself.
+  float e = 0.04;
+  float h = surface(vP);
+  float hx = (surface(vP + vec2(e, 0.0)) - h) / e;
+  float hs = (surface(vP + vec2(0.0, e)) - h) / e;
+  vec3 n = normalize(vec3(-hx, 1.0, hs));
+  // Light from high behind the dunes: tops and far-facing slopes lit, faces towards you dark.
+  float diff = clamp(dot(n, normalize(vec3(0.12, 0.8, -0.75))), 0.0, 1.0);
+  float crest = smoothstep(-0.4, 0.85, h / uAmp);
+  float lit = (0.1 + 0.9 * crest) * (0.25 + 0.95 * diff * diff);
 
-  float l = pow(vLight, 1.6);
-  vec3 col = mix(uDark, uBase, smoothstep(0.0, 0.7, l));
-  col = mix(col, uLit, smoothstep(0.62, 1.0, l));
-  col = mix(col, uHaze, vHaze);
-  gl_FragColor = vec4(col * uBright * a, a);
+  vec3 shade = mix(uBg + uColor * 0.04, uColor * 0.9, smoothstep(0.03, 0.45, lit));
+  shade = mix(shade, uAccent, smoothstep(0.4, 0.85, lit));
+  // Voxels cover only part of the ground, so each one is a little brighter than the light on it.
+  vec3 voxel = shade * 1.35 * uVoxBright;
+
+  // Voxels: squares lying on the ground, filtered to this pixel's footprint plus the depth of
+  // field blur (both in cells).
+  vec2 cell = vP / uSpacing;
+  vec2 w = fwidth(cell);
+  float blur = uAperture * (max(vDepth - uFocusDepth, 0.0) * 0.1 + max(uFocusDepth - vDepth, 0.0) * 0.03);
+  // A slightly wide filter keeps the fine middle distance free of moire.
+  vec2 ww = max(w * 1.25 + blur, vec2(1e-4));
+  float cov = pulse(cell.x, ww.x, uVoxel) * pulse(cell.y, ww.y, uVoxel);
+  // Sharp and close: round the corners a little.
+  float sharp = smoothstep(0.4, 0.15, max(ww.x, ww.y));
+  if (sharp > 0.0) {
+    vec2 f = (fract(cell) - 0.5) / ww;
+    vec2 half_ = vec2(0.5 * uVoxel) / ww;
+    float r = uRound * 0.5 * uVoxel / max(ww.x, ww.y);
+    vec2 q = abs(f) - half_ + r;
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    cov = mix(cov, clamp(0.5 - d, 0.0, 1.0), sharp);
+  }
+  // Where cells get smaller than a pixel, settle on their average instead of beating.
+  cov = mix(cov, uVoxel * uVoxel, smoothstep(0.3, 0.75, max(ww.x, ww.y)));
+
+  vec3 gap = uBg + shade * 0.05;
+  vec3 col = mix(gap, voxel, cov);
+  // Bloom: the brightest voxels light the gaps around them.
+  col += mix(voxel, uAccent, 0.5) * uBloom * 0.8 * smoothstep(0.35, 0.95, lit);
+
+  // Haze towards the horizon; the far crests still glow through it.
+  float fog = uHaze * smoothstep(uDepth * 0.25, uDepth, vDepth);
+  vec3 hazeCol = mix(uBg, uColor, 0.3) + uAccent * 0.5 * lit;
+  col = mix(col, hazeCol, fog);
+  // The far edge of the field reads as a glowing arc.
+  col += uAccent * uGlow * 0.16 * smoothstep(uDepth * 0.5, uDepth, vDepth) * (0.35 + crest);
+
+  // The nearest rows sit a little darker, behind the copy at the bottom of the screen.
+  col *= mix(0.88, 1.0, smoothstep(${NEAR.toFixed(1)}, 7.0, vS));
+  // Intro: light comes up from the horizon towards you, with a brighter front.
+  col *= smoothstep(uReveal, uReveal + 3.0, vS);
+  col += uAccent * uRevealEdge * 0.4 * exp(-abs(vS - uReveal - 1.5) * 1.1) * (0.3 + lit);
+
+  float alpha = smoothstep(uDepth, uDepth * 0.84, vS);
+  gl_FragColor = vec4(col * uBright, alpha);
 }
 `;
 
@@ -144,60 +267,70 @@ const skyFragment = /* glsl */ `
 uniform vec2 uRes;
 uniform float uHorizon;
 uniform float uBright;
-uniform vec3 uTop;
-uniform vec3 uGlow;
-uniform vec3 uHaze;
+uniform float uGlow;
+uniform float uHaze;
+uniform vec3 uBg;
+uniform vec3 uColor;
+uniform vec3 uAccent;
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  float above = uv.y - uHorizon;
-  // Dark sky, a violet glow just above the horizon, haze on the line itself.
-  vec3 glow = mix(uTop, uGlow, exp(-max(above, 0.0) * 6.5));
-  glow = mix(glow, uHaze, exp(-max(above, 0.0) * 30.0));
-  vec3 below = mix(uHaze, uTop, smoothstep(0.0, 0.6, -above));
-  vec3 col = above > 0.0 ? glow : below;
-  // The glow is strongest in the middle of the frame.
-  float x = uv.x - 0.5;
-  col = mix(uTop, col, 1.0 - 0.45 * x * x * 4.0);
-  gl_FragColor = vec4(mix(uTop, col, uBright), 1.0);
+  float above = max(uv.y - uHorizon, 0.0);
+  float x = (uv.x - 0.5) * 2.0;
+  float centre = 1.0 - 0.35 * x * x;
+  // Dark sky; a wide violet glow rising off the horizon, a tighter lilac line of haze on it.
+  vec3 col = uBg;
+  col += uColor * 0.28 * uGlow * exp(-above * 5.0) * centre;
+  col += uAccent * 0.16 * uHaze * exp(-above * 22.0) * centre;
+  gl_FragColor = vec4(mix(uBg, col, uBright), 1.0);
 }
 `;
 
-/** Rows of dots from just below the frame to the horizon. Each row is wide enough to fill the
- *  frame at its distance and has the same number of dots, so cells grow with distance. Rows are
- *  spaced wider than columns: seen this low, the ground is foreshortened, and this way each dot
- *  lands on screen as its own square instead of merging into vertical streaks. */
+/** The field: a trapezoid of rows from just below the frame to the horizon, each as wide as
+ *  the frame at its distance, rows closer together near the camera. */
 function buildField(phone: boolean, aspect: number) {
-  const across = phone ? 150 : 220;
+  const rows = phone ? 190 : 280;
+  const cols = phone ? 120 : 220;
   const tanH = Math.tan(((FOV / 2) * Math.PI) / 180) * aspect;
-  const halfWidth = (s: number) => (s * tanH + 1) * 1.15;
-  const rows: number[] = [];
-  for (let s = NEAR; s < DEPTH; s += ((2 * halfWidth(s)) / across) * 2.8) rows.push(s);
-  rows.reverse(); // far to near, so nearer dunes paint over the ones behind them
-
-  const count = rows.length * across;
-  const position = new Float32Array(count * 3);
-  const cell = new Float32Array(count);
+  const halfWidth = (s: number) => (s * tanH + 0.8) * 1.12;
+  const position = new Float32Array(rows * cols * 3);
   let i = 0;
-  for (const s of rows) {
+  for (let r = 0; r < rows; r++) {
+    const s = NEAR * Math.pow(DEPTH / NEAR, r / (rows - 1));
     const half = halfWidth(s);
-    const step = (2 * half) / across;
-    for (let c = 0; c < across; c++) {
-      position[i * 3] = -half + (c + 0.5) * step;
-      position[i * 3 + 1] = 0;
-      position[i * 3 + 2] = s;
-      cell[i] = step;
-      i++;
+    for (let c = 0; c < cols; c++) {
+      position[i++] = -half + (2 * half * c) / (cols - 1);
+      position[i++] = 0;
+      position[i++] = s;
+    }
+  }
+  const index = new Uint32Array((rows - 1) * (cols - 1) * 6);
+  let k = 0;
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const a = r * cols + c;
+      const b = a + cols;
+      // Counter-clockwise seen from above, so the top of the field faces the camera.
+      index[k++] = a;
+      index[k++] = a + 1;
+      index[k++] = b;
+      index[k++] = a + 1;
+      index[k++] = b + 1;
+      index[k++] = b;
     }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(position, 3));
-  geometry.setAttribute('aCell', new BufferAttribute(cell, 1));
+  geometry.setIndex(new BufferAttribute(index, 1));
   return geometry;
 }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [contenteditable]';
 
-export default function AnimatedBackground() {
+export default function AnimatedBackground(props: AnimatedBackgroundProps) {
+  const o = { ...DEFAULTS, ...props };
+  const opts = useRef(o);
+  opts.current = o;
   const wrap = useRef<HTMLDivElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
@@ -214,6 +347,7 @@ export default function AnimatedBackground() {
     const host = holder.current;
     const box = wrap.current;
     if (!host || !box) return;
+    const cfg = opts.current;
 
     let renderer: WebGLRenderer;
     try {
@@ -223,49 +357,64 @@ export default function AnimatedBackground() {
     }
     const phone = window.matchMedia('(max-width: 640px)').matches;
     const still = prefersReducedMotion();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75));
     host.appendChild(renderer.domElement);
     renderer.domElement.className = 'field-canvas';
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.1, 100);
+    const color = hex(cfg.color);
+    const accent = hex(cfg.accentColor);
+    const bg = hex(cfg.backgroundColor);
+    renderer.setClearColor(cfg.backgroundColor);
 
-    const haze = hex('#2a1c78');
+    const rip = Array.from({ length: RIPPLES }, () => new Vector4(0, 0, 0, 0));
     const fieldUniforms = {
       uTime: { value: 0 },
-      uFlow: { value: 0 },
-      uHeight: { value: 0.68 },
-      uEnergy: { value: 0 },
-      uReveal: { value: still ? DEPTH + 6 : NEAR },
-      uScale: { value: 1 },
-      uFocus: { value: 4.5 },
-      uAperture: { value: 0.075 },
-      uDepth: { value: DEPTH },
-      uCurve: { value: CURVE },
-      uDark: { value: hex('#140b40') },
-      uBase: { value: hex('#4b2ee0') },
-      uLit: { value: hex('#9d86ff') },
-      uHaze: { value: haze },
+      uWaveH: { value: cfg.waveHeight },
+      uWaveLen: { value: cfg.waveLength },
+      uTurb: { value: cfg.turbulence },
+      uRipStrength: { value: cfg.ripples },
+      uRip: { value: rip },
+      uTravel: { value: 0 },
+      uCurve: { value: cfg.curvature },
+      uColor: { value: color },
+      uAccent: { value: accent },
+      uBg: { value: bg },
+      uAmp: { value: 0.8 * cfg.waveHeight * (1.03 + 0.52 * cfg.turbulence) },
+      uSpacing: { value: 0.03 },
+      uVoxel: { value: cfg.voxelSize },
+      uRound: { value: cfg.roundness },
       uBright: { value: brightTarget.current },
+      uVoxBright: { value: cfg.brightness },
+      uGlow: { value: cfg.glow },
+      uHaze: { value: cfg.haze },
+      uBloom: { value: cfg.bloom },
+      uFocusDepth: { value: 8 },
+      uAperture: { value: cfg.aperture },
+      uDepth: { value: DEPTH },
+      uReveal: { value: still || !cfg.intro ? -10 : DEPTH + 3 },
+      uRevealEdge: { value: 0 },
     };
     const fieldMaterial = new ShaderMaterial({
       uniforms: fieldUniforms,
       vertexShader: fieldVertex,
       fragmentShader: fieldFragment,
       transparent: true,
-      depthTest: false,
-      depthWrite: false,
+      depthTest: true,
+      depthWrite: true,
       blending: NormalBlending,
-      premultipliedAlpha: true,
     });
 
     const skyUniforms = {
       uRes: { value: new Vector2(1, 1) },
-      uHorizon: { value: 0.45 },
+      uHorizon: { value: 1 - cfg.horizon },
       uBright: { value: brightTarget.current },
-      uTop: { value: hex('#07060e') },
-      uGlow: { value: hex('#2a1a6e') },
-      uHaze: { value: haze },
+      uGlow: { value: cfg.glow },
+      uHaze: { value: cfg.haze },
+      uBg: { value: bg },
+      uColor: { value: color },
+      uAccent: { value: accent },
     };
     const skyMaterial = new ShaderMaterial({ uniforms: skyUniforms, vertexShader: skyVertex, fragmentShader: skyFragment, depthTest: false, depthWrite: false });
     const sky = new Mesh(new PlaneGeometry(2, 2), skyMaterial);
@@ -274,46 +423,51 @@ export default function AnimatedBackground() {
     scene.add(sky);
 
     let builtAspect = window.innerWidth / window.innerHeight;
-    const points = new Points(buildField(phone, builtAspect), fieldMaterial);
-    points.frustumCulled = false;
-    scene.add(points);
+    const field = new Mesh(buildField(phone, builtAspect), fieldMaterial);
+    field.frustumCulled = false;
+    scene.add(field);
 
-    const setScale = () => {
-      fieldUniforms.uScale.value = (window.innerHeight * renderer.getPixelRatio()) / (2 * Math.tan(((camera.fov / 2) * Math.PI) / 180));
+    // Camera: pitched so the far edge of the field sits at `horizon` down the screen.
+    const tanV = Math.tan(((FOV / 2) * Math.PI) / 180);
+    let pitch = 0;
+    const aim = () => {
+      const edge = DEPTH * 0.9;
+      const drop = cfg.curvature * edge * edge * 0.0016;
+      const below = Math.atan((CAM_H + drop) / edge);
+      pitch = below - Math.atan((2 * cfg.horizon - 1) * tanV);
     };
+    aim();
+    const placeCamera = (t: number) => {
+      camera.position.set(Math.sin(t * 0.05) * 0.1, CAM_H, 0);
+      camera.rotation.set(-pitch + Math.sin(t * 0.07) * 0.002, Math.sin(t * 0.04) * 0.004, Math.sin(t * 0.09) * 0.003);
+      camera.updateMatrixWorld();
+    };
+
+    // Grid spacing in world units, from a target pitch in CSS pixels at the bottom of the
+    // screen, so the voxels look the same size on any screen.
+    const setSpacing = () => {
+      const sBottom = CAM_H / Math.tan(pitch + Math.atan(tanV));
+      const bottomWidth = 2 * sBottom * tanV * camera.aspect;
+      const px = (phone ? 10 : 16) / Math.max(0.25, cfg.density);
+      fieldUniforms.uSpacing.value = (bottomWidth * px) / window.innerWidth;
+      fieldUniforms.uFocusDepth.value = sBottom + cfg.focus * (DEPTH - sBottom);
+    };
+
     const resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      setScale();
       renderer.getDrawingBufferSize(skyUniforms.uRes.value);
+      setSpacing();
       // The rows are sized to the frame: rebuild when its shape changes a lot.
       const aspect = w / h;
       if (Math.abs(aspect - builtAspect) / builtAspect > 0.15) {
-        points.geometry.dispose();
-        points.geometry = buildField(phone, aspect);
+        field.geometry.dispose();
+        field.geometry = buildField(phone, aspect);
         builtAspect = aspect;
       }
-    };
-
-    const progress = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-    };
-
-    // Camera: low over the dunes; as the page scrolls it lifts and tilts down a little, with a
-    // slow handheld drift. The sky's horizon follows the projected far edge of the field.
-    const far = new Vector3();
-    const placeCamera = (p: number, t: number) => {
-      camera.position.set(Math.sin(t * 0.05) * 0.12, 1.0 + p * 0.8, 0);
-      camera.lookAt(Math.sin(t * 0.04) * 0.25, 0.55 - p * 1.4, -20);
-      camera.rotateZ(Math.sin(t * 0.09) * 0.006 + Math.sin(p * Math.PI) * 0.015);
-      camera.updateMatrixWorld();
-      const s = DEPTH * 0.92;
-      far.set(0, -s * s * CURVE, -s).project(camera);
-      skyUniforms.uHorizon.value = (far.y + 1) / 2;
     };
 
     resize();
@@ -325,7 +479,7 @@ export default function AnimatedBackground() {
       }
     };
     const dispose = () => {
-      points.geometry.dispose();
+      field.geometry.dispose();
       sky.geometry.dispose();
       fieldMaterial.dispose();
       skyMaterial.dispose();
@@ -333,13 +487,16 @@ export default function AnimatedBackground() {
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
+    const syncBright = (v: number) => {
+      fieldUniforms.uBright.value = v;
+      skyUniforms.uBright.value = v;
+    };
 
     if (still) {
       const once = () => {
-        fieldUniforms.uBright.value = brightTarget.current;
-        skyUniforms.uBright.value = brightTarget.current;
+        syncBright(brightTarget.current);
         fieldUniforms.uTime.value = 12;
-        placeCamera(progress(), 12);
+        placeCamera(0);
         renderer.render(scene, camera);
       };
       redrawStill.current = once;
@@ -357,12 +514,46 @@ export default function AnimatedBackground() {
       };
     }
 
+    // Ripples: where the pointer meets the field, in field coordinates (so they travel with it).
+    const born: number[] = Array(RIPPLES).fill(-1e9);
+    let next = 0;
+    const ray = new Vector3();
+    const drop = (clientX: number, clientY: number, strength: number) => {
+      ray.set((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2, 0.5).unproject(camera);
+      ray.sub(camera.position).normalize();
+      if (ray.y > -0.01) return;
+      const t = camera.position.y / -ray.y;
+      const s = -(camera.position.z + ray.z * t);
+      if (s > DEPTH * 0.9) return;
+      const r = rip[next];
+      r.set(camera.position.x + ray.x * t, s + fieldUniforms.uTravel.value, 0, strength);
+      born[next] = performance.now();
+      next = (next + 1) % RIPPLES;
+    };
+    let lastWake = 0;
+    let wakeX = -1e4;
+    let wakeY = -1e4;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const now = performance.now();
+      if (now - lastWake < 90 || Math.hypot(e.clientX - wakeX, e.clientY - wakeY) < 14) return;
+      lastWake = now;
+      wakeX = e.clientX;
+      wakeY = e.clientY;
+      drop(e.clientX, e.clientY, 0.3);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
+      drop(e.clientX, e.clientY, 1);
+    };
+
     let frame = 0;
     let last = performance.now();
     let lastDrawn = 0;
-    let p = progress();
     let lastY = window.scrollY;
+    let travel = window.scrollY * 0.004;
     let velocity = 0;
+    let energy = 0;
     let time = 0;
     let introStart = -1;
 
@@ -371,30 +562,45 @@ export default function AnimatedBackground() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
+      // Scrolling flies the camera forward over the field (and back when scrolling up).
       const y = window.scrollY;
       const dy = y - lastY;
       lastY = y;
       velocity += (dy - velocity) * 0.15;
-      const target = progress();
-      p += (target - p) * 0.06;
-      const energy = Math.min(Math.abs(velocity) / 45, 1);
-      fieldUniforms.uEnergy.value += (energy - fieldUniforms.uEnergy.value) * 0.05;
-      // The dunes drift towards you; scrolling pushes them faster (and back when scrolling up).
-      fieldUniforms.uFlow.value += dt * 0.45 + dy * 0.008;
+      const goal = y * 0.004;
+      travel += (goal - travel) * 0.08;
+      fieldUniforms.uTravel.value = travel;
+      energy += (Math.min(Math.abs(velocity) / 50, 1) - energy) * 0.05;
+      fieldUniforms.uWaveH.value = cfg.waveHeight * (1 + energy * 0.25);
+      time += dt * cfg.speed * 2 * (1 + energy * 0.6);
+
       const bright = fieldUniforms.uBright.value + (brightTarget.current - fieldUniforms.uBright.value) * 0.04;
-      fieldUniforms.uBright.value = bright;
-      skyUniforms.uBright.value = bright;
-      time += dt * (1 + fieldUniforms.uEnergy.value * 0.8);
+      syncBright(bright);
 
-      if (introStart < 0) introStart = now;
-      fieldUniforms.uReveal.value = NEAR + easeOut((now - introStart) / 3200) * (DEPTH + 6 - NEAR);
+      let rippling = false;
+      for (let i = 0; i < RIPPLES; i++) {
+        const age = (now - born[i]) / 1000;
+        if (age < 6) {
+          rip[i].z = age;
+          rippling = true;
+        } else rip[i].w = 0;
+      }
 
-      const moving = dy !== 0 || Math.abs(target - p) > 0.0005 || fieldUniforms.uReveal.value < DEPTH + 6;
+      let introDone = true;
+      if (cfg.intro) {
+        if (introStart < 0) introStart = now;
+        const k = (now - introStart) / 2800;
+        fieldUniforms.uReveal.value = DEPTH + 3 - easeOut(k) * (DEPTH + 9);
+        fieldUniforms.uRevealEdge.value = k < 1 ? 1 - easeOut(k) : 0;
+        introDone = k >= 1;
+      }
+
+      const moving = Math.abs(goal - travel) > 0.0005 || rippling || !introDone || Math.abs(brightTarget.current - bright) > 0.002;
       // Full rate while anything moves; about 30 fps for the slow roll at rest.
       if (!moving && now - lastDrawn < 32) return;
       lastDrawn = now;
       fieldUniforms.uTime.value = time;
-      placeCamera(p, time);
+      placeCamera(time);
       renderer.render(scene, camera);
       show();
     };
@@ -417,10 +623,16 @@ export default function AnimatedBackground() {
     start();
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibility);
+    if (cfg.interactive) {
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('click', onClick);
+    }
     return () => {
       stop();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('click', onClick);
       dispose();
     };
   }, []);
