@@ -63,6 +63,7 @@
 @property --b2x { syntax: '<percentage>'; inherits: false; initial-value: 82%; }
 @property --b2y { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
 @property --ring-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --glass-hot { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 @layer base {
   html {
@@ -226,6 +227,125 @@
   pointer-events: none;
 }
 
+/* Liquid glass (landing cards): the dunes show through, frosted and deepened; a rim of light
+   brightest at the top-left, light gathered in the lower edge like a thick lens, a dome of sheen
+   on top, and on hover the rim and surface catch the pointer and a light sweeps across once.
+   Pseudo-elements: ::before is the rim (unless .card-edge draws its own), ::after the sheen.
+   Use on a .card; the corner light of .card-glow is drawn as a background layer here. */
+.glass {
+  --glass-blur: 22px;
+  background-color: rgb(12 13 30 / 0.46);
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.025) 38%, rgb(255 255 255 / 0.012) 70%, rgb(255 255 255 / 0.05));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(0.8);
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%) brightness(0.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    inset 0 -28px 40px -30px rgb(110 220 255 / 0.32),
+    inset 0 24px 36px -32px rgb(255 255 255 / 0.16),
+    /* the slab's thickness, seen from the upper left: cyan turning violet */
+    0.5px 1px 0 rgb(185 240 255 / 0.62),
+    1px 2px 0 rgb(150 225 255 / 0.5),
+    1.5px 3px 0 rgb(130 200 252 / 0.42),
+    2px 4px 0 rgb(125 170 248 / 0.36),
+    2.5px 5px 0 rgb(128 145 245 / 0.31),
+    3px 6px 0 rgb(135 122 240 / 0.27),
+    3.5px 7px 0 rgb(140 105 232 / 0.23),
+    4px 8px 0 rgb(140 92 222 / 0.19),
+    /* neon light on the edges, then the shadow it floats on */
+    0 0 0 1px rgb(150 225 255 / 0.1),
+    0 0 30px -6px rgb(90 205 255 / 0.45),
+    6px 10px 34px -10px rgb(150 100 255 / 0.35),
+    0 30px 60px -30px rgb(0 0 0 / 0.8);
+}
+/* Parent of glass cards: gives the pointer tilt its depth. */
+.glass-stage {
+  perspective: 1100px;
+}
+/* Also a .reveal: this keeps its fade-in and adds the hover lift and light. */
+.card.glass {
+  transition:
+    opacity 0.8s var(--ease-out-expo) var(--d, 0ms),
+    transform 0.8s var(--ease-out-expo) var(--d, 0ms),
+    translate 0.5s var(--ease-out-expo),
+    rotate 0.5s var(--ease-out-expo),
+    --glass-hot 0.45s ease;
+}
+.glass.card-glow {
+  background-image:
+    radial-gradient(15rem circle at calc(var(--glow-x, -20%) + 35%) calc(var(--glow-y, -35%) + 35%), var(--glow, rgb(166 108 245 / 0.35)), transparent),
+    linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.025) 38%, rgb(255 255 255 / 0.012) 70%, rgb(255 255 255 / 0.05));
+}
+.glass:not(.card-edge)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  aspect-ratio: auto;
+  filter: none;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(12rem circle at var(--px, 50%) var(--py, 0%), rgb(255 255 255 / calc(var(--glass-hot) * 0.85)), transparent 70%),
+    linear-gradient(150deg, rgb(215 248 255 / 0.85), rgb(140 220 255 / 0.3) 22%, rgb(255 255 255 / 0.05) 50%, rgb(175 140 255 / 0.3) 76%, rgb(200 160 255 / 0.75));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 1;
+  background:
+    radial-gradient(24rem circle at var(--px, 50%) var(--py, 50%), rgb(205 195 255 / calc(var(--glass-hot) * 0.13)), transparent 60%),
+    linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.09) 47%, rgb(255 255 255 / 0.025) 52%, transparent 58%),
+    radial-gradient(120% 55% at 50% -16%, rgb(255 255 255 / 0.11), transparent 62%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 260% 100%, 100% 100%;
+  background-position: 0 0, 100% 0, 0 0;
+}
+.glass:hover {
+  --glass-hot: 1;
+  translate: 0 -4px;
+}
+.glass:hover::after {
+  background-position: 0 0, 0% 0, 0 0;
+  transition: background-position 1.3s var(--ease-out-expo);
+}
+@media (max-width: 640px) {
+  .glass {
+    --glass-blur: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .glass:hover {
+    translate: none;
+    rotate: none !important;
+  }
+  .glass:hover::after {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--color-night-850);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background-color: rgb(16 19 31 / 0.92);
+  }
+}
+
 /* Browser-window frame used for product mockups. */
 .window-dots {
   display: flex;
@@ -259,7 +379,7 @@
 }
 /* Over the moving background, text outside cards gets a soft dark shadow so the light never
    washes it out. Gradient and outline lettering (transparent fill) would show the shadow through. */
-body:has(.field-bg) main :where(h1, h2, h3, p, li):not(.card *) {
+body:has(.field-bg) main :where(h1, h2, h3, p, li):not(.card, .card *) {
   text-shadow:
     0 0 3px rgb(5 6 13 / 0.7),
     0 1px 14px rgb(5 6 13 / 0.85);

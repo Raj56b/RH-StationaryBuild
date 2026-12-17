@@ -268,15 +268,15 @@ export default function Landing() {
         <Reveal as="p" delay={100} className="mx-auto mt-6 max-w-xl text-ink-200">
           Four steps from book list to school bag, and only the first one is yours.
         </Reveal>
-        <ol className="mt-14 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="glass-stage mt-14 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
-            <Reveal as="li" key={s.title} delay={i * 90} className="card card-glow card-spot p-6" style={{ ['--glow' as string]: s.glow } as CSSProperties}>
+            <Reveal as="li" key={s.title} delay={i * 90} className="card glass card-glow card-spot p-6" style={{ ['--glow' as string]: s.glow } as CSSProperties}>
               <div className="relative z-[1]">
                 <div className="flex items-start justify-between">
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-white/6 ring-1 ring-white/10">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-white/8 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-10px_rgb(0_0_0/0.7)] ring-1 ring-white/10">
                     <s.icon className="size-6 text-white" aria-hidden />
                   </span>
-                  <span className="font-display text-5xl leading-none font-semibold text-white/10">0{i + 1}</span>
+                  <span className="bg-gradient-to-b from-white/30 to-white/[0.03] bg-clip-text font-display text-5xl leading-none font-semibold text-transparent">0{i + 1}</span>
                 </div>
                 <h3 className="mt-7 text-lg font-medium">{s.title}</h3>
                 <p className="mt-2 text-[0.95rem] text-ink-300">{s.body}</p>
@@ -331,8 +331,8 @@ export default function Landing() {
           </Reveal>
         </div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-6">
-          <Reveal className="card card-glow card-spot flex flex-col p-6 md:col-span-3" style={{ ['--glow-x' as string]: '-15%', ['--glow-y' as string]: '45%' }}>
+        <div className="glass-stage mt-12 grid gap-4 md:grid-cols-6">
+          <Reveal className="card glass card-glow card-spot flex flex-col p-6 md:col-span-3" style={{ ['--glow-x' as string]: '-15%', ['--glow-y' as string]: '45%' }}>
             <div className="relative z-[1] flex h-56 items-center justify-center gap-0 sm:h-64">
               <div className="w-32 -rotate-8 sm:w-40">
                 <CoverPreview design="playful" childName="Kavin" school="St. Joseph’s College" grade="2" subject="English" />
@@ -347,7 +347,7 @@ export default function Landing() {
 
           <Reveal
             delay={80}
-            className="card card-glow card-spot flex flex-col p-6 md:col-span-3"
+            className="card glass card-glow card-spot flex flex-col p-6 md:col-span-3"
             style={{ ['--glow' as string]: 'rgb(63 213 196 / 0.3)', ['--glow-x' as string]: '50%', ['--glow-y' as string]: '-30%' }}
           >
             <div className="relative z-[1] flex h-56 flex-col items-center justify-center sm:h-64">
@@ -358,7 +358,7 @@ export default function Landing() {
             <p className="relative z-[1] mt-1.5 text-ink-300">Printed with name, school, grade and subject. No more lost books.</p>
           </Reveal>
 
-          <Reveal className="card card-spot flex flex-col p-6 md:col-span-2">
+          <Reveal className="card glass card-spot flex flex-col p-6 md:col-span-2">
             <div className="relative z-[1] flex h-48 items-center justify-center">
               <div className="sheen relative w-28 overflow-hidden" style={{ clipPath: 'inset(4.5% 8% 5% 8.7% round 6px)' }}>
                 <CoverPreview design="classic" childName="Sanduni Perera" school="Visakha Vidyalaya" grade="9" subject="Science" plastic="heavy_glossy" />
@@ -368,7 +368,7 @@ export default function Landing() {
             <p className="relative z-[1] mt-1.5 text-[0.95rem] text-ink-300">Standard clear, or heavy-duty glossy or matte that lasts the year.</p>
           </Reveal>
 
-          <Reveal delay={80} className="card card-spot flex flex-col p-6 md:col-span-2">
+          <Reveal delay={80} className="card glass card-spot flex flex-col p-6 md:col-span-2">
             <ul className="relative z-[1] flex h-48 flex-col justify-center gap-2.5">
               {packed.map((item, i) => (
                 <li key={item} className="flex items-center gap-3 rounded-lg bg-white/4 px-3 py-1.5 text-sm text-ink-100 ring-1 ring-white/6">
@@ -383,7 +383,7 @@ export default function Landing() {
             <p className="relative z-[1] mt-1.5 text-[0.95rem] text-ink-300">We tick every item against the list before it leaves.</p>
           </Reveal>
 
-          <Reveal delay={160} className="card card-spot flex flex-col p-6 md:col-span-2">
+          <Reveal delay={160} className="card glass card-spot flex flex-col p-6 md:col-span-2">
             <div className="relative z-[1] flex h-48 flex-col items-center justify-center gap-3">
               <div className="w-full max-w-[15rem] rounded-xl bg-white p-3 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]">
                 <svg viewBox="0 0 160 56" className="wipe-x h-14 w-full" style={{ ['--d' as string]: '300ms' }} fill="none" aria-hidden>
@@ -404,7 +404,7 @@ export default function Landing() {
           </Reveal>
 
           <Reveal
-            className="card card-glow card-spot grid items-center gap-8 p-6 sm:p-8 md:col-span-6 md:grid-cols-[1fr_1.1fr]"
+            className="card glass card-glow card-spot grid items-center gap-8 p-6 sm:p-8 md:col-span-6 md:grid-cols-[1fr_1.1fr]"
             style={{ ['--glow' as string]: 'rgb(82 99 224 / 0.35)', ['--glow-x' as string]: '60%', ['--glow-y' as string]: '-40%' }}
           >
             <div className="relative z-[1]">
@@ -422,7 +422,7 @@ export default function Landing() {
                 ))}
               </ul>
             </div>
-            <div className="relative z-[1] rounded-2xl bg-night-950/70 p-5 ring-1 ring-white/8">
+            <div className="relative z-[1] rounded-2xl bg-night-950/50 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.1)] ring-1 ring-white/8">
               <div className="flex items-center justify-between">
                 <p className="font-medium text-white">Your quote is ready</p>
                 <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-medium text-amber-200">Waiting for you</span>
@@ -503,9 +503,9 @@ export default function Landing() {
       </section>
 
       {/* Final call: glowing-edge card with the things we buy */}
-      <section className="mx-auto max-w-6xl px-4 pt-6">
-        <Reveal className="card card-edge rounded-[2rem] p-2">
-          <div className="dots grid items-center gap-10 rounded-[1.6rem] bg-night-900/50 p-7 sm:p-12 md:grid-cols-[1.1fr_1fr]">
+      <section className="glass-stage mx-auto max-w-6xl px-4 pt-6">
+        <Reveal className="card glass card-edge card-spot rounded-[2rem] p-2">
+          <div className="dots relative z-[1] grid items-center gap-10 rounded-[1.6rem] bg-night-950/35 p-7 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_0_0_1px_rgb(255_255_255/0.05)] sm:p-12 md:grid-cols-[1.1fr_1fr]">
             <div>
               <h2 className="text-3xl font-medium sm:text-5xl">
                 School starts soon. <span className="text-grad">The list is on your fridge.</span>

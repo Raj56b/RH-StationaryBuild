@@ -46,17 +46,42 @@ export function Reveal({
 /** One document listener feeds --px / --py to whichever glow element is under the pointer. */
 export function usePointerGlow() {
   useEffect(() => {
+    // Glass cards also tilt towards the pointer (up to MAX degrees), and settle when it leaves.
+    const MAX = 7;
+    const still = prefersReducedMotion();
+    let tilted: HTMLElement | null = null;
+    const settle = () => {
+      if (tilted) tilted.style.rotate = '';
+      tilted = null;
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      const el = (e.target as Element | null)?.closest?.('.btn-glow, .card-spot') as HTMLElement | null;
+      const target = e.target as Element | null;
+      const glass = still ? null : (target?.closest?.('.glass.is-in') as HTMLElement | null);
+      if (glass !== tilted) settle();
+      const el = (target?.closest?.('.btn-glow, .card-spot, .glass') as HTMLElement | null) ?? null;
       if (!el) return;
       const r = el.getBoundingClientRect();
       el.style.setProperty('--px', `${e.clientX - r.left}px`);
       el.style.setProperty('--py', `${e.clientY - r.top}px`);
+      if (glass) {
+        const g = glass === el ? r : glass.getBoundingClientRect();
+        const nx = (e.clientX - g.left) / g.width - 0.5;
+        const ny = (e.clientY - g.top) / g.height - 0.5;
+        // Wide cards tilt less, so their far edges don't swing out.
+        const k = Math.min(1, 420 / g.width);
+        const rx = -ny * MAX * 2 * k;
+        const ry = nx * MAX * 2 * k;
+        const a = Math.hypot(rx, ry);
+        glass.style.rotate = a < 0.05 ? '' : `${(rx / a).toFixed(3)} ${(ry / a).toFixed(3)} 0 ${a.toFixed(2)}deg`;
+        tilted = glass;
+      }
     };
     document.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', settle);
     return () => {
       document.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', settle);
     };
   }, []);
 }
