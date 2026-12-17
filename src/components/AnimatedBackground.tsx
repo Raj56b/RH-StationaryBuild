@@ -79,7 +79,7 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
   backgroundColor: '#07060d',
   density: 1,
   voxelSize: 0.55,
-  roundness: 0.2,
+  roundness: 0.6,
   horizon: 0.56,
   curvature: 0.5,
   waveHeight: 1,
@@ -89,7 +89,7 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
   brightness: 1,
   glow: 1,
   haze: 0.7,
-  bloom: 0.5,
+  bloom: 0.25,
   focus: 0.25,
   aperture: 0.35,
   ripples: 1,
@@ -100,7 +100,7 @@ const DEFAULTS: Required<AnimatedBackgroundProps> = {
 const DEPTH = 32; // how far the field runs (world units)
 const NEAR = 1.6; // first row, below the bottom of the frame
 const FOV = 40; // vertical
-const CAM_H = 1.7; // camera height above the mean surface
+const CAM_H = 1.6; // camera height above the mean surface
 const RIPPLES = 8;
 
 const hex = (h: string) => {
@@ -121,13 +121,16 @@ uniform vec4 uRip[${RIPPLES}];
 float swell(vec2 p, float t) {
   p /= uWaveLen;
   p.x += t * 0.18; // a slow sideways drift: the dunes roll in on a slight diagonal
-  // Long crests running across the view, rolling towards the camera, bent by slower swells.
-  float h = 0.55 * sin(p.y * 1.1 + 0.75 * sin(p.x * 0.19 + 1.3) + t)
-          + 0.30 * sin(p.y * 0.52 - p.x * 0.16 + t * 0.62 + 2.1)
-          + 0.18 * sin(p.x * 0.31 + p.y * 0.2 - t * 0.35 + 4.0);
+  // Rows of rounded mounds rolling towards the camera: a swell broken up across the view
+  // into lumps, with two crossing waves so no two mounds are alike.
+  float rows = sin(p.y * 1.3 + 0.6 * sin(p.x * 0.3 + 1.3) + t);
+  float lumps = 0.45 + 0.55 * sin(p.x * 0.95 + 1.1 * sin(p.y * 0.45) + t * 0.3);
+  float h = 0.62 * rows * lumps
+          + 0.24 * sin(p.x * 0.62 + p.y * 0.71 + t * 0.7 + 2.1)
+          + 0.18 * sin(-p.x * 0.55 + p.y * 0.97 + t * 0.85 + 4.0);
   h += uTurb * (0.3 * sin(p.x * 0.86 + p.y * 0.6 + t * 1.3)
               + 0.22 * sin(-p.x * 0.67 + p.y * 1.3 + t * 1.7 + 1.0));
-  return h * uWaveH * 0.8;
+  return h * uWaveH * 0.62;
 }
 
 // Rings spreading out from where the pointer touched the field.
@@ -215,7 +218,10 @@ void main() {
   shade = mix(shade, uAccent, smoothstep(0.35, 0.75, lit));
   // The very tops of the crests: a brighter lilac, close to white where the light is strongest.
   float tip = smoothstep(0.3, 0.9, crest) * smoothstep(0.25, 0.85, diff);
-  shade = mix(shade, uAccent * 1.2 + 0.04, tip * 0.9);
+  // Softer on the nearest dunes, which sit right behind the page copy.
+  tip *= mix(0.45, 1.0, smoothstep(3.0, 10.0, vS));
+  lit *= mix(0.8, 1.0, smoothstep(3.0, 10.0, vS));
+  shade = mix(shade, uAccent * 1.05, tip * 0.8);
   // Voxels cover only part of the ground, so each one is a little brighter than the light on it.
   vec3 voxel = shade * 1.35 * uVoxBright;
 
@@ -228,7 +234,7 @@ void main() {
   vec2 ww = max(w * 1.25 + blur, vec2(1e-4));
   float cov = pulse(cell.x, ww.x, uVoxel) * pulse(cell.y, ww.y, uVoxel);
   // Sharp and close: round the corners a little.
-  float sharp = smoothstep(0.4, 0.15, max(ww.x, ww.y));
+  float sharp = smoothstep(0.55, 0.2, max(ww.x, ww.y));
   if (sharp > 0.0) {
     vec2 f = (fract(cell) - 0.5) / ww;
     vec2 half_ = vec2(0.5 * uVoxel) / ww;
@@ -244,17 +250,18 @@ void main() {
   vec3 col = mix(gap, voxel, cov);
   // Bloom: the brightest voxels light the gaps around them.
   col += mix(voxel, uAccent, 0.5) * uBloom * 0.8 * smoothstep(0.35, 0.95, lit);
-  col += uAccent * uBloom * 0.7 * tip * tip;
+  col += uAccent * uBloom * 0.5 * tip * tip;
 
   // Haze towards the horizon; the far crests still glow through it.
-  float fog = uHaze * smoothstep(uDepth * 0.25, uDepth, vDepth);
-  vec3 hazeCol = mix(uBg, uColor, 0.3) + uAccent * (0.5 * lit + 0.45 * tip);
+  // It thickens quickly past the middle distance, so the far mounds lose their outlines.
+  float fog = uHaze * 1.15 * smoothstep(uDepth * 0.2, uDepth * 0.85, vDepth);
+  vec3 hazeCol = mix(uBg, uColor, 0.28) + uAccent * (0.4 * lit + 0.3 * tip);
   col = mix(col, hazeCol, fog);
   // The far edge of the field reads as a glowing arc.
-  col += uAccent * uGlow * 0.16 * smoothstep(uDepth * 0.5, uDepth, vDepth) * (0.35 + crest);
+  col += uAccent * uGlow * 0.08 * smoothstep(uDepth * 0.5, uDepth, vDepth) * (0.35 + crest);
 
   // The nearest rows sit a little darker, behind the copy at the bottom of the screen.
-  col *= mix(0.88, 1.0, smoothstep(${NEAR.toFixed(1)}, 7.0, vS));
+  col *= mix(0.62, 1.0, smoothstep(${NEAR.toFixed(1)}, 9.0, vS));
   // Intro: light comes up from the horizon towards you, with a brighter front.
   col *= smoothstep(uReveal, uReveal + 3.0, vS);
   col += uAccent * uRevealEdge * 0.4 * exp(-abs(vS - uReveal - 1.5) * 1.1) * (0.3 + lit);
@@ -284,8 +291,8 @@ void main() {
   float centre = 1.0 - 0.35 * x * x;
   // Dark sky; a wide violet glow rising off the horizon, a tighter lilac line of haze on it.
   vec3 col = uBg;
-  col += uColor * 0.28 * uGlow * exp(-above * 5.0) * centre;
-  col += uAccent * 0.16 * uHaze * exp(-above * 22.0) * centre;
+  col += uColor * 0.2 * uGlow * exp(-above * 5.0) * centre;
+  col += uAccent * 0.1 * uHaze * exp(-above * 22.0) * centre;
   gl_FragColor = vec4(mix(uBg, col, uBright), 1.0);
 }
 `;
@@ -386,7 +393,7 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       uColor: { value: color },
       uAccent: { value: accent },
       uBg: { value: bg },
-      uAmp: { value: 0.8 * cfg.waveHeight * (1.03 + 0.52 * cfg.turbulence) },
+      uAmp: { value: 0.62 * cfg.waveHeight * (0.85 + 0.52 * cfg.turbulence) },
       uSpacing: { value: 0.03 },
       uVoxel: { value: cfg.voxelSize },
       uRound: { value: cfg.roundness },
