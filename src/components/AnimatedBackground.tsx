@@ -211,7 +211,10 @@ void main() {
   float lit = (0.1 + 0.9 * crest) * (0.25 + 0.95 * diff * diff);
 
   vec3 shade = mix(uBg + uColor * 0.04, uColor * 0.9, smoothstep(0.03, 0.45, lit));
-  shade = mix(shade, uAccent, smoothstep(0.4, 0.85, lit));
+  shade = mix(shade, uAccent, smoothstep(0.35, 0.75, lit));
+  // The very tops of the crests: a brighter lilac, close to white where the light is strongest.
+  float tip = smoothstep(0.3, 0.9, crest) * smoothstep(0.25, 0.85, diff);
+  shade = mix(shade, uAccent * 1.2 + 0.04, tip * 0.9);
   // Voxels cover only part of the ground, so each one is a little brighter than the light on it.
   vec3 voxel = shade * 1.35 * uVoxBright;
 
@@ -240,10 +243,11 @@ void main() {
   vec3 col = mix(gap, voxel, cov);
   // Bloom: the brightest voxels light the gaps around them.
   col += mix(voxel, uAccent, 0.5) * uBloom * 0.8 * smoothstep(0.35, 0.95, lit);
+  col += uAccent * uBloom * 0.7 * tip * tip;
 
   // Haze towards the horizon; the far crests still glow through it.
   float fog = uHaze * smoothstep(uDepth * 0.25, uDepth, vDepth);
-  vec3 hazeCol = mix(uBg, uColor, 0.3) + uAccent * 0.5 * lit;
+  vec3 hazeCol = mix(uBg, uColor, 0.3) + uAccent * (0.5 * lit + 0.45 * tip);
   col = mix(col, hazeCol, fog);
   // The far edge of the field reads as a glowing arc.
   col += uAccent * uGlow * 0.16 * smoothstep(uDepth * 0.5, uDepth, vDepth) * (0.35 + crest);
