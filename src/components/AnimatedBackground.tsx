@@ -24,8 +24,8 @@ import { prefersReducedMotion } from '../lib/curtain';
  * the far dunes melt into smooth light. The crests catch a lilac light from behind, the
  * troughs fall into shadow, haze and a glowing arc sit on the horizon, and depth of field
  * softens everything away from the focus.
- * Scrolling flies the camera forward over the field; the waves roll in on their own. Moving
- * the mouse leaves a wake, and a click or tap (not on a link or button) drops a ripple. On
+ * Scrolling flies the camera forward over the field; the waves roll in on a slight diagonal.
+ * The camera follows the mouse a little (parallax), moving it leaves a wake, and a click or tap (not on a link or button) drops a ripple. On
  * load the light comes up from the horizon towards you. Full strength on the home page,
  * softer elsewhere so forms stay calm.
  * Phones get a lighter mesh; the loop stops while the tab is hidden; reduced motion: one
@@ -120,6 +120,7 @@ uniform vec4 uRip[${RIPPLES}];
 
 float swell(vec2 p, float t) {
   p /= uWaveLen;
+  p.x += t * 0.18; // a slow sideways drift: the dunes roll in on a slight diagonal
   // Long crests running across the view, rolling towards the camera, bent by slower swells.
   float h = 0.55 * sin(p.y * 1.1 + 0.75 * sin(p.x * 0.19 + 1.3) + t)
           + 0.30 * sin(p.y * 0.52 - p.x * 0.16 + t * 0.62 + 2.1)
@@ -441,8 +442,10 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       pitch = below - Math.atan((2 * cfg.horizon - 1) * tanV);
     };
     aim();
-    const placeCamera = (t: number) => {
-      camera.position.set(Math.sin(t * 0.05) * 0.1, CAM_H, 0);
+    // px, py: mouse parallax (-1..1). The camera slides a little with the pointer, so the near
+    // dunes shift more than the far ones and the field reads in depth.
+    const placeCamera = (t: number, px = 0, py = 0) => {
+      camera.position.set(Math.sin(t * 0.05) * 0.1 + px * 0.42, CAM_H - py * 0.14, 0);
       camera.rotation.set(-pitch + Math.sin(t * 0.07) * 0.002, Math.sin(t * 0.04) * 0.004, Math.sin(t * 0.09) * 0.003);
       camera.updateMatrixWorld();
     };
@@ -537,14 +540,24 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
     let lastWake = 0;
     let wakeX = -1e4;
     let wakeY = -1e4;
+    let aimX = 0;
+    let aimY = 0;
+    let parX = 0;
+    let parY = 0;
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
+      aimX = (e.clientX / window.innerWidth) * 2 - 1;
+      aimY = (e.clientY / window.innerHeight) * 2 - 1;
       const now = performance.now();
       if (now - lastWake < 90 || Math.hypot(e.clientX - wakeX, e.clientY - wakeY) < 14) return;
       lastWake = now;
       wakeX = e.clientX;
       wakeY = e.clientY;
       drop(e.clientX, e.clientY, 0.3);
+    };
+    // The mouse left the window: drift back to the centre.
+    const onLeave = (e: PointerEvent) => {
+      if (!e.relatedTarget) aimX = aimY = 0;
     };
     const onClick = (e: MouseEvent) => {
       if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
@@ -599,12 +612,16 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
         introDone = k >= 1;
       }
 
-      const moving = Math.abs(goal - travel) > 0.0005 || rippling || !introDone || Math.abs(brightTarget.current - bright) > 0.002;
+      parX += (aimX - parX) * 0.035;
+      parY += (aimY - parY) * 0.035;
+      const settling = Math.abs(aimX - parX) + Math.abs(aimY - parY) > 0.003;
+
+      const moving = settling || Math.abs(goal - travel) > 0.0005 || rippling || !introDone || Math.abs(brightTarget.current - bright) > 0.002;
       // Full rate while anything moves; about 30 fps for the slow roll at rest.
       if (!moving && now - lastDrawn < 32) return;
       lastDrawn = now;
       fieldUniforms.uTime.value = time;
-      placeCamera(time);
+      placeCamera(time, parX, parY);
       renderer.render(scene, camera);
       show();
     };
@@ -629,6 +646,7 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
     document.addEventListener('visibilitychange', onVisibility);
     if (cfg.interactive) {
       window.addEventListener('pointermove', onMove, { passive: true });
+      document.addEventListener('pointerout', onLeave);
       window.addEventListener('click', onClick);
     }
     return () => {
@@ -636,6 +654,7 @@ export default function AnimatedBackground(props: AnimatedBackgroundProps) {
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerout', onLeave);
       window.removeEventListener('click', onClick);
       dispose();
     };
