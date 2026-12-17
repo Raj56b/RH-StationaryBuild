@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { businessWaLink } from '../lib/whatsapp';
 import { AccountChip, AccountSummary, Avatar } from './AccountMenu';
 import { BrandName } from './Brand';
-import { NeonBeam } from './NeonBeam';
+import NeonBeam from './NeonBeam';
 import { SetupBanner } from './SetupBanner';
 import { buttonClass, cx, Spinner } from './ui';
 import { WhatsAppFab } from './WhatsAppFab';
@@ -152,7 +152,8 @@ export function Layout() {
       </header>
 
       <main className="relative flex-1">
-        <NeonBeam />
+        {/* Switches on once the boot loader (#boot) has lifted, so the first visit sees it. */}
+        <NeonBeam className="no-print" waitFor="#boot" />
         <div key={location.pathname} className="page-enter">
           <Suspense fallback={<Spinner />}>
             <Outlet />
