@@ -140,7 +140,7 @@ export default function Landing() {
   const current = siteConfig.coverDesigns.find((d) => d.id === design);
   // Glass cards bend the background along their edges (Chromium desktop; frosted glass elsewhere).
   useEffect(() => {
-    const stop = applyLiquidGlass(document, 'main .glass', { blur: 5, bevel: 44, strength: 180, saturate: 1.6, after: 'brightness(0.92)' });
+    const stop = applyLiquidGlass(document, 'main .glass', { blur: 5, bevel: 30, strength: 100, saturate: 1.6, after: 'brightness(0.92)' });
     return () => {
       stop();
     };
