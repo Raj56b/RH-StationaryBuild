@@ -221,8 +221,13 @@ export function applyGlassLight(root: ParentNode, selector = '.glass'): () => vo
     const r = getComputedStyle(el).borderTopLeftRadius;
     if (r) light.style.setProperty('--glass-r', r);
     light.appendChild(document.createElement('span'));
-    el.prepend(light);
-    added.push(light);
+    // Aurora rays above it (pure CSS; no filter, so its animation stays on the compositor).
+    const aurora = document.createElement('span');
+    aurora.className = 'glass-aurora';
+    aurora.setAttribute('aria-hidden', 'true');
+    aurora.append(document.createElement('span'), document.createElement('span'));
+    el.prepend(light, aurora);
+    added.push(light, aurora);
   });
 
   return () => {

@@ -329,6 +329,88 @@
 .glass:hover {
   --glass-a: -180deg;
 }
+/* Aurora (owner's choice): light flowing slowly down soft rays from the top edge, in the
+   violet / teal / indigo of the Start-an-order button's glow. Two layers of rays (different
+   widths, speeds and colour order), each a strip of light bands sliding down (transform only, so
+   it runs on the compositor); the rays are a mask of vertical stripes, which a downward slide
+   leaves unchanged. The outer box fades them out a little way down the card. Fades out while the
+   rim light flows round on hover, back once it has returned. */
+.glass-aurora {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(10rem, 60%);
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  /* lobes of different depths, so the curtains hang to uneven lengths */
+  -webkit-mask:
+    radial-gradient(20% 95% at 10% 0, rgb(0 0 0 / 0.9), transparent),
+    radial-gradient(16% 55% at 31% 0, rgb(0 0 0 / 0.8), transparent),
+    radial-gradient(24% 100% at 55% 0, rgb(0 0 0 / 0.85), transparent),
+    radial-gradient(14% 50% at 76% 0, rgb(0 0 0 / 0.8), transparent),
+    radial-gradient(20% 80% at 94% 0, rgb(0 0 0 / 0.9), transparent),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent 30%);
+  -webkit-mask-composite: source-over;
+  mask:
+    radial-gradient(20% 95% at 10% 0, rgb(0 0 0 / 0.9), transparent) add,
+    radial-gradient(16% 55% at 31% 0, rgb(0 0 0 / 0.8), transparent) add,
+    radial-gradient(24% 100% at 55% 0, rgb(0 0 0 / 0.85), transparent) add,
+    radial-gradient(14% 50% at 76% 0, rgb(0 0 0 / 0.8), transparent) add,
+    radial-gradient(20% 80% at 94% 0, rgb(0 0 0 / 0.9), transparent) add,
+    linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent 30%);
+  transition: opacity 0.9s ease 1.6s;
+}
+/* every other card mirrored, so neighbours don't hang the same */
+.glass:nth-child(even) > .glass-aurora {
+  scale: -1 1;
+}
+.glass-aurora > span {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: calc(100% + 160px);
+  will-change: transform;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.92) 0, rgb(0 0 0 / 0.92) 50px, rgb(0 0 0 / 0.15) 110px, rgb(0 0 0 / 0.92) 160px),
+    linear-gradient(90deg, rgb(150 90 245 / 0.9) 0%, rgb(40 190 200 / 0.85) 30%, rgb(82 99 224 / 0.9) 55%, rgb(150 90 245 / 0.9) 78%, rgb(40 190 200 / 0.8) 100%);
+  -webkit-mask:
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.6) 9px, transparent 19px, transparent 31px),
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.5) 22px, transparent 41px, transparent 59px),
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.4) 38px, transparent 80px, transparent 103px);
+  -webkit-mask-composite: source-over;
+  mask:
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.6) 9px, transparent 19px, transparent 31px) add,
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.5) 22px, transparent 41px, transparent 59px) add,
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.4) 38px, transparent 80px, transparent 103px);
+  animation: glass-aurora-a 7s linear infinite;
+  animation-delay: calc(var(--d, 0ms) * -13);
+}
+.glass-aurora > span + span {
+  height: calc(100% + 110px);
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.92) 0, rgb(0 0 0 / 0.92) 30px, rgb(0 0 0 / 0.2) 70px, rgb(0 0 0 / 0.92) 110px),
+    linear-gradient(90deg, rgb(40 190 200 / 0.8) 0%, rgb(150 90 245 / 0.9) 25%, rgb(40 190 200 / 0.85) 50%, rgb(82 99 224 / 0.9) 75%, rgb(150 90 245 / 0.85) 100%);
+  -webkit-mask:
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.55) 14px, transparent 27px, transparent 44px),
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.45) 30px, transparent 57px, transparent 71px);
+  -webkit-mask-composite: source-over;
+  mask:
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.55) 14px, transparent 27px, transparent 44px) add,
+    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.45) 30px, transparent 57px, transparent 71px);
+  animation: glass-aurora-b 5.3s linear infinite;
+  animation-delay: calc(var(--d, 0ms) * -7 - 2s);
+}
+@keyframes glass-aurora-a {
+  to { transform: translateY(160px); }
+}
+@keyframes glass-aurora-b {
+  to { transform: translateY(110px); }
+}
+.glass:hover .glass-aurora {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
 .glass::after {
   content: '';
   position: absolute;
@@ -367,9 +449,16 @@
   .glass:hover {
     --glass-a: 0deg;
   }
+  .glass-aurora > span {
+    animation: none;
+  }
+  .glass:hover .glass-aurora {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-light {
+  .glass-light,
+  .glass-aurora {
     display: none;
   }
   .glass {
