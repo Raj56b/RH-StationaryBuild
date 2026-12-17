@@ -63,8 +63,6 @@
 @property --b2x { syntax: '<percentage>'; inherits: false; initial-value: 82%; }
 @property --b2y { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
 @property --ring-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@property --glass-hot { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --glass-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 
 @layer base {
   html {
@@ -228,250 +226,23 @@
   pointer-events: none;
 }
 
-/* Frosted glass (landing cards), after a real-glass reference: the dunes show through, heavily
-   blurred but in their own colours, under a thin clear tint. A 1px rim of light (brighter at the
-   top), a faint lighter band just inside the edge where real glass bends the light, a soft
-   shadow. On hover the card lifts a little, a soft light follows the pointer and a light sweeps
-   across once. ::before is the rim (unless .card-edge draws its own), ::after the light.
-   Use on a .card; the corner colour of .card-glow is drawn as a faint background layer here. */
-.glass {
-  --glass-blur: 9px;
-  background-color: rgb(9 9 20 / 0.5);
-  background-image: linear-gradient(165deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015) 45%, rgb(255 255 255 / 0.03));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%) brightness(0.85);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%) brightness(0.85);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.07),
-    inset 0 1px 1px rgb(255 255 255 / 0.12),
-    /* a faint glow off the rim, then the shadow it floats on */
-    0 0 24px -6px rgb(166 108 245 / 0.25),
-    0 24px 50px -24px rgb(0 0 0 / 0.6);
-}
-/* Also a .reveal: this keeps its fade-in and adds the hover lift and light. */
+/* Glass cards (landing): the look itself comes from src/components/AuroraGlass.tsx, which
+   Landing applies to `main .glass` (it adds the class .ag and injects its own CSS). Only the
+   BookReady parts are here. A glass card is also a .reveal: keep its fade-in with the glass
+   transitions. */
 .card.glass {
   transition:
     opacity 0.8s var(--ease-out-expo) var(--d, 0ms),
     transform 0.8s var(--ease-out-expo) var(--d, 0ms),
     translate 0.5s var(--ease-out-expo),
-    --glass-hot 0.45s ease,
-    --glass-a 2.4s cubic-bezier(0.45, 0, 0.2, 1);
+    --ag-hot 0.45s ease,
+    --ag-a 2.4s cubic-bezier(0.45, 0, 0.2, 1);
 }
+/* The corner colour of .card-glow, drawn as a faint background layer on the glass. */
 .glass.card-glow {
   background-image:
     radial-gradient(15rem circle at calc(var(--glow-x, -20%) + 35%) calc(var(--glow-y, -35%) + 35%), color-mix(in srgb, var(--glow, rgb(166 108 245 / 0.35)) 30%, transparent), transparent),
     linear-gradient(165deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.05));
-}
-/* The light on the frame, after the owner's reference (an AI prompt box): one arc of colour,
-   violet → pink → peach → amber → teal across the top edge, fading a little way down the sides.
-   Its centre sits at angle --glass-a (0 = top); on hover it flows anticlockwise round the frame
-   to the bottom (top → left side → bottom) and back when the pointer leaves. Two layers:
-   ::before is the crisp 1.5px rim, and .glass-light (added by applyGlassLight) is the soft glow
-   inside the rim, run through an SVG noise filter so its inner edge drips like liquid. */
-.glass {
-  --glass-arc: conic-gradient(
-    /* centre nudged off the pixel grid: when a pixel sits exactly on the centre line, Chrome draws a 1px seam down it */
-    from calc(var(--glass-a) - 180deg) at calc(50% + 0.37px) calc(50% + 0.37px),
-    /* only the Start-an-order button's glow colours (owner's choice): violet, teal, indigo */
-    transparent 0%,
-    rgb(40 190 200 / 0) 18%,
-    rgb(40 190 200 / 0.6) 29%,
-    rgb(150 90 245 / 1) 38%,
-    rgb(82 99 224 / 0.9) 46%,
-    rgb(40 190 200 / 0.95) 54%,
-    rgb(150 90 245 / 0.9) 62%,
-    rgb(40 190 200 / 0.65) 71%,
-    rgb(82 99 224 / 0) 82%,
-    transparent 100%
-  );
-}
-.glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: auto;
-  aspect-ratio: auto;
-  filter: none;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(10rem circle at var(--px, 50%) var(--py, 0%), rgb(255 235 250 / calc(var(--glass-hot) * 0.6)), transparent 70%),
-    var(--glass-arc),
-    linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mix-blend-mode: screen;
-}
-/* The glow: a box 16px bigger than the card on every side (so the drips can pull light down from
-   above the edge), a soft band inside the card's edge, filtered, then clipped back to the card. */
-.glass-light {
-  --glass-band: 30px;
-  position: absolute;
-  inset: -16px;
-  z-index: 0;
-  pointer-events: none;
-  clip-path: inset(16px round var(--glass-r, 1.5rem));
-  mix-blend-mode: screen;
-}
-.glass-light > span {
-  position: absolute;
-  inset: 0;
-  background: var(--glass-arc);
-  -webkit-mask:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px)),
-    linear-gradient(to right, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px));
-  -webkit-mask-composite: source-over;
-  mask:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px)) add,
-    linear-gradient(to right, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px));
-}
-.glass:hover {
-  --glass-a: -180deg;
-}
-/* Aurora (owner's choice): light flowing slowly down soft rays from the top edge, in the
-   violet / teal / indigo of the Start-an-order button's glow. Two layers of rays (different
-   widths, speeds and colour order), each a strip of light bands sliding down (transform only, so
-   it runs on the compositor); the rays are a mask of vertical stripes, which a downward slide
-   leaves unchanged. The outer box fades them out a little way down the card. Fades out while the
-   rim light flows round on hover, back once it has returned. */
-.glass-aurora {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: min(10rem, 60%);
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  /* lobes of different depths, so the curtains hang to uneven lengths */
-  -webkit-mask:
-    radial-gradient(20% 95% at 10% 0, rgb(0 0 0 / 0.9), transparent),
-    radial-gradient(16% 55% at 31% 0, rgb(0 0 0 / 0.8), transparent),
-    radial-gradient(24% 100% at 55% 0, rgb(0 0 0 / 0.85), transparent),
-    radial-gradient(14% 50% at 76% 0, rgb(0 0 0 / 0.8), transparent),
-    radial-gradient(20% 80% at 94% 0, rgb(0 0 0 / 0.9), transparent),
-    linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent 30%);
-  -webkit-mask-composite: source-over;
-  mask:
-    radial-gradient(20% 95% at 10% 0, rgb(0 0 0 / 0.9), transparent) add,
-    radial-gradient(16% 55% at 31% 0, rgb(0 0 0 / 0.8), transparent) add,
-    radial-gradient(24% 100% at 55% 0, rgb(0 0 0 / 0.85), transparent) add,
-    radial-gradient(14% 50% at 76% 0, rgb(0 0 0 / 0.8), transparent) add,
-    radial-gradient(20% 80% at 94% 0, rgb(0 0 0 / 0.9), transparent) add,
-    linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent 30%);
-  transition: opacity 0.9s ease 1.6s;
-}
-/* every other card mirrored, so neighbours don't hang the same */
-.glass:nth-child(even) > .glass-aurora {
-  scale: -1 1;
-}
-.glass-aurora > span {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: calc(100% + 160px);
-  will-change: transform;
-  background:
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.92) 0, rgb(0 0 0 / 0.92) 50px, rgb(0 0 0 / 0.15) 110px, rgb(0 0 0 / 0.92) 160px),
-    linear-gradient(90deg, rgb(150 90 245 / 0.9) 0%, rgb(40 190 200 / 0.85) 30%, rgb(82 99 224 / 0.9) 55%, rgb(150 90 245 / 0.9) 78%, rgb(40 190 200 / 0.8) 100%);
-  -webkit-mask:
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.6) 9px, transparent 19px, transparent 31px),
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.5) 22px, transparent 41px, transparent 59px),
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.4) 38px, transparent 80px, transparent 103px);
-  -webkit-mask-composite: source-over;
-  mask:
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.6) 9px, transparent 19px, transparent 31px) add,
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.5) 22px, transparent 41px, transparent 59px) add,
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.4) 38px, transparent 80px, transparent 103px);
-  animation: glass-aurora-a 7s linear infinite;
-  animation-delay: calc(var(--d, 0ms) * -13);
-}
-.glass-aurora > span + span {
-  height: calc(100% + 110px);
-  background:
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.92) 0, rgb(0 0 0 / 0.92) 30px, rgb(0 0 0 / 0.2) 70px, rgb(0 0 0 / 0.92) 110px),
-    linear-gradient(90deg, rgb(40 190 200 / 0.8) 0%, rgb(150 90 245 / 0.9) 25%, rgb(40 190 200 / 0.85) 50%, rgb(82 99 224 / 0.9) 75%, rgb(150 90 245 / 0.85) 100%);
-  -webkit-mask:
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.55) 14px, transparent 27px, transparent 44px),
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.45) 30px, transparent 57px, transparent 71px);
-  -webkit-mask-composite: source-over;
-  mask:
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.55) 14px, transparent 27px, transparent 44px) add,
-    repeating-linear-gradient(90deg, transparent 0, rgb(0 0 0 / 0.45) 30px, transparent 57px, transparent 71px);
-  animation: glass-aurora-b 5.3s linear infinite;
-  animation-delay: calc(var(--d, 0ms) * -7 - 2s);
-}
-@keyframes glass-aurora-a {
-  to { transform: translateY(160px); }
-}
-@keyframes glass-aurora-b {
-  to { transform: translateY(110px); }
-}
-.glass:hover .glass-aurora {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 1;
-  background:
-    radial-gradient(24rem circle at var(--px, 50%) var(--py, 50%), rgb(255 255 255 / calc(var(--glass-hot) * 0.07)), transparent 60%),
-    linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.07) 47%, rgb(255 255 255 / 0.02) 52%, transparent 58%);
-  background-repeat: no-repeat;
-  background-size: 100% 100%, 260% 100%;
-  background-position: 0 0, 100% 0;
-}
-.glass:hover {
-  --glass-hot: 1;
-  translate: 0 -3px;
-}
-.glass:hover::after {
-  background-position: 0 0, 0% 0;
-  transition: background-position 1.3s var(--ease-out-expo);
-}
-@media (max-width: 640px) {
-  .glass {
-    --glass-blur: 8px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .glass:hover {
-    translate: none;
-  }
-  .glass:hover::after {
-    transition: none;
-  }
-  .glass:hover {
-    --glass-a: 0deg;
-  }
-  .glass-aurora > span {
-    animation: none;
-  }
-  .glass:hover .glass-aurora {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .glass-light,
-  .glass-aurora {
-    display: none;
-  }
-  .glass {
-    background-color: var(--color-night-850);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background-color: rgb(16 19 31 / 0.92);
-  }
 }
 
 /* Browser-window frame used for product mockups. */

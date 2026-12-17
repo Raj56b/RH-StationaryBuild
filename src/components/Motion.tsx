@@ -48,7 +48,7 @@ export function usePointerGlow() {
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      const el = (e.target as Element | null)?.closest?.('.btn-glow, .card-spot, .glass') as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest?.('.btn-glow, .card-spot') as HTMLElement | null;
       if (!el) return;
       const r = el.getBoundingClientRect();
       el.style.setProperty('--px', `${e.clientX - r.left}px`);

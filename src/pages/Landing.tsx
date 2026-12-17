@@ -30,7 +30,7 @@ import { PublicTracker } from '../components/PublicTracker';
 import { ButtonLink, cx } from '../components/ui';
 import { siteConfig, type CoverDesignId } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
-import { applyGlassLight, applyLiquidGlass } from '../lib/liquidGlass';
+import { applyAuroraGlass } from '../components/AuroraGlass';
 import { businessWaLink } from '../lib/whatsapp';
 
 const steps = [
@@ -138,14 +138,10 @@ export default function Landing() {
   const [design, setDesign] = useState<CoverDesignId>('classic');
   const sample = samples[design];
   const current = siteConfig.coverDesigns.find((d) => d.id === design);
-  // Glass cards bend the background along their edges (Chromium desktop; frosted glass elsewhere).
+  // Glass cards: aurora glass (src/components/AuroraGlass.tsx, also kept in Raj56b/web-animations).
   useEffect(() => {
-    const stop = applyLiquidGlass(document, 'main .glass', { blur: 5, bevel: 30, strength: 100, saturate: 1.6, after: 'brightness(0.85)' });
-    const stopLight = applyGlassLight(document, 'main .glass');
-    return () => {
-      stop();
-      stopLight();
-    };
+    const stop = applyAuroraGlass('main .glass');
+    return stop;
   }, []);
 
   return (
