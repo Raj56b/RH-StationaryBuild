@@ -275,9 +275,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
                 <span className="wf-bar">
                   <span ref={(el) => void (fills.current[i] = el)} style={{ transform: `scaleX(${i < stage ? 1 : 0})` }} />
                 </span>
-                <span className="flex items-center justify-center gap-1 md:justify-start">
+                <span className="flex items-center justify-center gap-1">
                   <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="hidden truncate text-[0.78rem] font-medium md:inline">{short}</span>
+                  <span className="wf-step-label truncate text-[0.78rem] font-medium">{short}</span>
                 </span>
               </button>
             </li>

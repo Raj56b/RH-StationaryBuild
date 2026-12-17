@@ -656,6 +656,23 @@ body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-o
   animation: cover-swap 0.6s var(--ease-out-expo) both;
 }
 
+/* Hero fits the first screen on desktop (owner: text and showcase both in view on load). The
+   section fills the screen under the header (4.5rem + 1px border) with padding scaled to its
+   height, and the showcase card is capped so its height fits: the card is 212px of title and step
+   bar (measured) plus a 16:11 picture, so its width is (room - 216px) × 16/11, plus 32px padding. */
+@media (min-width: 768px) {
+  .hero-fit {
+    --hero-pad: clamp(1rem, 4.5svh, 5rem);
+    min-height: calc(100svh - 4.5rem - 1px);
+    padding-block: var(--hero-pad);
+  }
+  .wf-fit {
+    width: 100%;
+    max-width: max(25rem, calc((100svh - 4.5rem - 1px - 2 * var(--hero-pad) - 216px) * 16 / 11 + 32px));
+    margin-inline: auto;
+  }
+}
+
 /* ── Hero: workflow showcase (src/components/WorkflowShowcase.tsx) ─────────
    Six scenes keyed to data-stage on .wf. Sizes in cqw of .wf-stage (16:11, so 68.75cqw tall).
    Each element's resting style is its finished state; the entrance plays as an animation with
@@ -1438,7 +1455,22 @@ body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-o
   animation-delay: 0.08s;
 }
 
-/* Step bar: each step fills while its scene plays (the fill is scaled from JS). */
+/* Step bar: each step fills while its scene plays (the fill is scaled from JS). Labels show only
+   when the card is wide enough for all six; narrower, just the icons. */
+.wf {
+  container: wf / inline-size;
+}
+.wf-step-label {
+  display: none;
+}
+@container wf (min-width: 31rem) {
+  .wf-step-label {
+    display: inline;
+  }
+  .wf-step > span:last-child {
+    justify-content: flex-start;
+  }
+}
 .wf-step {
   display: flex;
   flex-direction: column;

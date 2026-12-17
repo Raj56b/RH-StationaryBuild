@@ -20,7 +20,9 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!('IntersectionObserver' in window)) {
+    // Already on screen when the page opens (e.g. the bottom of the hero on a short window): show it
+    // now. The -8% margin below is only for things scrolled into view later.
+    if (!('IntersectionObserver' in window) || el.getBoundingClientRect().top < window.innerHeight) {
       el.classList.add('is-in');
       return;
     }

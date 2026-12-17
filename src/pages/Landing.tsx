@@ -124,8 +124,8 @@ export default function Landing() {
   // Glass cards: aurora glass (src/components/AuroraGlass.tsx, also kept in Raj56b/web-animations).
   useEffect(() => {
     const stop = applyAuroraGlass('main .glass:not(.wf)');
-    // The hero showcase is interactive: no hover lift or rim flow there.
-    const stopHero = applyAuroraGlass('main .glass.wf', { flow: false, lift: false });
+    // The hero showcase: glass and rim light only (owner: no aurora there); interactive, so no hover lift or rim flow.
+    const stopHero = applyAuroraGlass('main .glass.wf', { aurora: false, flow: false, lift: false });
     return () => {
       stop();
       stopHero();
@@ -136,13 +136,13 @@ export default function Landing() {
     <>
       {/* Hero (the neon beam above it and the dune field behind it are in Layout): the animated workflow showcase */}
       <section className="stage -mt-px">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10 md:pt-24 md:pb-32">
+        <div className="hero-fit mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-20 md:grid-cols-2 md:gap-10">
           <div className="hero-scrim">
             <Reveal as="p" className="text-grad text-lg font-medium">
               School books, sorted · {siteConfig.serviceArea}
             </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-4 text-[2.55rem] leading-[1.08] font-medium sm:text-[3.4rem] md:text-[2.9rem] lg:text-[3.5rem]">
+              <h1 className="mt-4 text-[2.55rem] leading-[1.08] font-medium sm:text-[3.4rem] md:text-[min(2.9rem,7.2svh)] lg:text-[min(3.5rem,7.8svh)]">
                 Send the book list.
                 <br />
                 Get back a ready school bag.
@@ -168,7 +168,7 @@ export default function Landing() {
             </Reveal>
           </div>
 
-          <Reveal delay={200} className="relative">
+          <Reveal delay={200} className="wf-fit relative">
             <WorkflowShowcase />
           </Reveal>
         </div>
