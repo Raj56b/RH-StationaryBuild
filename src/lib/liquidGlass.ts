@@ -180,3 +180,53 @@ export function applyLiquidGlass(root: ParentNode, selector = '.glass', opts: Li
     svg.remove();
   };
 }
+
+/**
+ * The glow inside each glass card's rim: adds `<span class="glass-light"><span></span></span>`
+ * (styled in CSS: an arc of colour in a soft band inside the edge) and runs it through an SVG
+ * noise filter so its inner edge hangs in uneven drips, like liquid light. Works in every browser
+ * (where SVG filters on HTML aren't supported, the glow is simply smooth). Three seeds, so
+ * neighbouring cards don't drip alike. Returns a cleanup function.
+ */
+export function applyGlassLight(root: ParentNode, selector = '.glass'): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
+  const ids = [3, 11, 27].map((seed, i) => {
+    const id = `glass-drip-${++uid}-${i}`;
+    // Noise that changes fast across and slowly downwards: light is pulled up to 15px up or down
+    // (red) and a little sideways (green), so the glow band's inner edge drips, at the top and the bottom.
+    svg.insertAdjacentHTML(
+      'beforeend',
+      `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="0.045 0.012" numOctaves="2" seed="${seed}" result="n"/>` +
+        `<feComponentTransfer in="n" result="m"><feFuncR type="linear" slope="1" intercept="0"/><feFuncG type="linear" slope="0.25" intercept="0.375"/></feComponentTransfer>` +
+        `<feDisplacementMap in="SourceGraphic" in2="m" scale="30" xChannelSelector="G" yChannelSelector="R"/>` +
+        `</filter>`,
+    );
+    return id;
+  });
+  document.body.appendChild(svg);
+
+  const added: HTMLElement[] = [];
+  root.querySelectorAll<HTMLElement>(selector).forEach((el, i) => {
+    if (el.querySelector(':scope > .glass-light')) return;
+    const light = document.createElement('span');
+    light.className = 'glass-light';
+    light.setAttribute('aria-hidden', 'true');
+    light.style.filter = `url(#${ids[i % ids.length]})`;
+    const r = getComputedStyle(el).borderTopLeftRadius;
+    if (r) light.style.setProperty('--glass-r', r);
+    light.appendChild(document.createElement('span'));
+    el.prepend(light);
+    added.push(light);
+  });
+
+  return () => {
+    added.forEach((l) => l.remove());
+    svg.remove();
+  };
+}

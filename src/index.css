@@ -64,6 +64,7 @@
 @property --b2y { syntax: '<percentage>'; inherits: false; initial-value: 20%; }
 @property --ring-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --glass-hot { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --glass-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 
 @layer base {
   html {
@@ -252,20 +253,37 @@
     opacity 0.8s var(--ease-out-expo) var(--d, 0ms),
     transform 0.8s var(--ease-out-expo) var(--d, 0ms),
     translate 0.5s var(--ease-out-expo),
-    --glass-hot 0.45s ease;
+    --glass-hot 0.45s ease,
+    --glass-a 2.4s cubic-bezier(0.45, 0, 0.2, 1);
 }
 .glass.card-glow {
   background-image:
     radial-gradient(15rem circle at calc(var(--glow-x, -20%) + 35%) calc(var(--glow-y, -35%) + 35%), color-mix(in srgb, var(--glow, rgb(166 108 245 / 0.35)) 30%, transparent), transparent),
     linear-gradient(165deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.05));
 }
-/* The frame, lit from the top: bright spots in the site's pink, violet, peach and teal slide
-   slowly along the top edge (a repeating 900px strip, shifted one period per loop), glow softly down
-   into the card over --glass-band, and run a little way down the sides before fading out.
-   One mask: [top glow band] add [ring × fade-down] (ring = border-box minus content-box).
-   The pointer brightens the rim near it. */
+/* The light on the frame, after the owner's reference (an AI prompt box): one arc of colour,
+   violet → pink → peach → amber → teal across the top edge, fading a little way down the sides.
+   Its centre sits at angle --glass-a (0 = top); on hover it flows anticlockwise round the frame
+   to the bottom (top → left side → bottom) and back when the pointer leaves. Two layers:
+   ::before is the crisp 1.5px rim, and .glass-light (added by applyGlassLight) is the soft glow
+   inside the rim, run through an SVG noise filter so its inner edge drips like liquid. */
+.glass {
+  --glass-arc: conic-gradient(
+    /* centre nudged off the pixel grid: when a pixel sits exactly on the centre line, Chrome draws a 1px seam down it */
+    from calc(var(--glass-a) - 180deg) at calc(50% + 0.37px) calc(50% + 0.37px),
+    transparent 0%,
+    rgb(166 108 245 / 0) 18%,
+    rgb(166 108 245 / 0.6) 30%,
+    rgb(240 90 200 / 1) 38%,
+    rgb(240 92 150 / 0.75) 45%,
+    rgb(250 140 100 / 0.95) 53%,
+    rgb(245 190 100 / 0.7) 61%,
+    rgb(63 213 196 / 0.6) 70%,
+    rgb(125 140 240 / 0) 82%,
+    transparent 100%
+  );
+}
 .glass::before {
-  --glass-band: 36px;
   content: '';
   position: absolute;
   inset: 0;
@@ -277,49 +295,39 @@
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(10rem circle at var(--px, 50%) var(--py, 0%), rgb(255 235 250 / calc(var(--glass-hot) * 0.7)), transparent 70%),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0%,
-      rgb(246 110 210 / 0) 2%,
-      rgb(246 110 210 / 1) 7%,
-      rgb(246 110 210 / 0) 12.5%,
-      rgb(186 140 255 / 0) 13%,
-      rgb(186 140 255 / 1) 18%,
-      rgb(186 140 255 / 0) 23.5%,
-      transparent 26%,
-      rgb(252 160 110 / 0) 27%,
-      rgb(252 160 110 / 0.95) 32%,
-      rgb(252 160 110 / 0) 37.5%,
-      rgb(95 230 215 / 0) 38%,
-      rgb(95 230 215 / 0.9) 43%,
-      rgb(95 230 215 / 0) 48.5%,
-      transparent 50%
-    ),
-    linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06) 40%);
-  background-repeat: no-repeat, repeat-x, no-repeat;
-  /* The strip is 1800px with a 900px period, so a narrow card shows one or two broad glows. */
-  background-size: 100% 100%, 1800px 100%, 100% 100%;
-  background-position: 0 0, 0 0, 0 0;
-  -webkit-mask:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.3) calc(var(--glass-band) * 0.4), transparent var(--glass-band)),
-    linear-gradient(to bottom, #000, rgb(0 0 0 / 0.35) 30%, transparent 62%),
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: source-over, source-in, xor, source-over;
-  mask:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.3) calc(var(--glass-band) * 0.4), transparent var(--glass-band)) add,
-    linear-gradient(to bottom, #000, rgb(0 0 0 / 0.35) 30%, transparent 62%) intersect,
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+    radial-gradient(10rem circle at var(--px, 50%) var(--py, 0%), rgb(255 235 250 / calc(var(--glass-hot) * 0.6)), transparent 70%),
+    var(--glass-arc),
+    linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mix-blend-mode: screen;
-  animation: glass-frame 20s linear infinite;
-  animation-delay: calc(var(--d, 0ms) * -45);
 }
-@keyframes glass-frame {
-  to {
-    background-position: 0 0, -900px 0, 0 0;
-  }
+/* The glow: a box 16px bigger than the card on every side (so the drips can pull light down from
+   above the edge), a soft band inside the card's edge, filtered, then clipped back to the card. */
+.glass-light {
+  --glass-band: 30px;
+  position: absolute;
+  inset: -16px;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: inset(16px round var(--glass-r, 1.5rem));
+  mix-blend-mode: screen;
+}
+.glass-light > span {
+  position: absolute;
+  inset: 0;
+  background: var(--glass-arc);
+  -webkit-mask:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px)),
+    linear-gradient(to right, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px));
+  -webkit-mask-composite: source-over;
+  mask:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px)) add,
+    linear-gradient(to right, rgb(0 0 0 / 0.9) 16px, rgb(0 0 0 / 0.35) calc(16px + var(--glass-band) * 0.35), transparent calc(16px + var(--glass-band)), transparent calc(100% - 16px - var(--glass-band)), rgb(0 0 0 / 0.35) calc(100% - 16px - var(--glass-band) * 0.35), rgb(0 0 0 / 0.9) calc(100% - 16px));
+}
+.glass:hover {
+  --glass-a: -180deg;
 }
 .glass::after {
   content: '';
@@ -356,11 +364,14 @@
   .glass:hover::after {
     transition: none;
   }
-  .glass::before {
-    animation: none;
+  .glass:hover {
+    --glass-a: 0deg;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
+  .glass-light {
+    display: none;
+  }
   .glass {
     background-color: var(--color-night-850);
     -webkit-backdrop-filter: none;

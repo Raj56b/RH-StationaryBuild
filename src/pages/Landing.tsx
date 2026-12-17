@@ -30,7 +30,7 @@ import { PublicTracker } from '../components/PublicTracker';
 import { ButtonLink, cx } from '../components/ui';
 import { siteConfig, type CoverDesignId } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
-import { applyLiquidGlass } from '../lib/liquidGlass';
+import { applyGlassLight, applyLiquidGlass } from '../lib/liquidGlass';
 import { businessWaLink } from '../lib/whatsapp';
 
 const steps = [
@@ -141,8 +141,10 @@ export default function Landing() {
   // Glass cards bend the background along their edges (Chromium desktop; frosted glass elsewhere).
   useEffect(() => {
     const stop = applyLiquidGlass(document, 'main .glass', { blur: 5, bevel: 30, strength: 100, saturate: 1.6, after: 'brightness(0.85)' });
+    const stopLight = applyGlassLight(document, 'main .glass');
     return () => {
       stop();
+      stopLight();
     };
   }, []);
 
@@ -412,7 +414,7 @@ export default function Landing() {
           </Reveal>
 
           <Reveal
-            className="card glass card-glow card-spot grid items-center gap-8 p-6 sm:p-8 md:col-span-6 md:grid-cols-[1fr_1.1fr]"
+            className="card glass card-glow card-spot grid grid-cols-1 items-center gap-8 p-6 sm:p-8 md:col-span-6 md:grid-cols-[1fr_1.1fr]"
             style={{ ['--glow' as string]: 'rgb(82 99 224 / 0.35)', ['--glow-x' as string]: '60%', ['--glow-y' as string]: '-40%' }}
           >
             <div className="relative z-[1]">
