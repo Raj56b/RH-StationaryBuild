@@ -240,22 +240,40 @@
 
 /* ── Backgrounds ─────────────────────────────────────────── */
 
-/* Silk light ribbons behind the home page (SilkBackground.tsx); fades in after the first frame. */
-.silk-bg {
+/* Voxel sea behind every page (AnimatedBackground.tsx): sky glow, the Three.js canvas
+   (fades in after its first frame), a vignette and film grain, all behind the content. */
+.field-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.4s var(--ease-out-expo);
 }
-.silk-bg.is-on {
+.field-bg > * {
+  position: absolute;
+  inset: 0;
+}
+/* The sky before the canvas fades in (and without WebGL): dark, glowing violet at the horizon. */
+.field-sky {
+  background: linear-gradient(180deg, #07060e 0%, #0d0a1d 30%, #1d1450 50%, #33238c 57%, #1a1046 72%, #07060e 100%);
+}
+.field-layer {
+  opacity: 0;
+  transition: opacity 1.6s var(--ease-out-expo);
+}
+.field-bg.is-on .field-layer {
   opacity: 1;
 }
+.field-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.field-vignette {
+  background: radial-gradient(ellipse 80% 75% at 50% 48%, transparent 55%, rgb(5 6 13 / 0.7) 100%);
+}
 /* A soft shadow behind the hero copy, like a film subtitle scrim, so the light behind it
-   never fights the text. Sits inside .stage (isolated), so it covers the silk canvas. */
+   never fights the text. Sits inside .stage (isolated), so it covers the moving background. */
 .hero-scrim {
   position: relative;
 }
@@ -271,22 +289,19 @@
 .hero-scrim h1 {
   text-shadow: 0 1px 14px rgb(5 6 13 / 0.85);
 }
-/* Over the aurora, text outside cards gets a soft dark shadow so the light never washes it
-   out. Gradient and outline lettering (transparent fill) would show the shadow through. */
-body:has(.silk-bg) main :where(h1, h2, h3, p, li):not(.card *) {
+/* Over the moving background, text outside cards gets a soft dark shadow so the light never
+   washes it out. Gradient and outline lettering (transparent fill) would show the shadow through. */
+body:has(.field-bg) main :where(h1, h2, h3, p, li):not(.card *) {
   text-shadow:
     0 0 3px rgb(5 6 13 / 0.7),
     0 1px 14px rgb(5 6 13 / 0.85);
 }
-body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-outline-warm) {
+body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-outline-warm) {
   text-shadow: none;
 }
 /* Film grain over the light (still behind the content), jittered a few times a second. */
-.silk-grain {
-  position: fixed;
+.field-bg > .field-grain {
   inset: -50%;
-  z-index: -1;
-  pointer-events: none;
   opacity: 0.07;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 0.9s steps(6) infinite;
@@ -719,7 +734,7 @@ body:has(.silk-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-ou
   .btn-glow,
   .float,
   .spin-slow,
-  .silk-grain {
+  .field-grain {
     animation: none !important;
   }
   .btn-fx::before,

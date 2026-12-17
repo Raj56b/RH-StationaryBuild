@@ -1,5 +1,5 @@
 import { ClipboardList, LogIn, LogOut, Menu, Shield, Sparkles, User, X } from 'lucide-react';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig';
 import { useAuth } from '../context/AuthContext';
@@ -8,9 +8,11 @@ import { AccountChip, AccountSummary, Avatar } from './AccountMenu';
 import { BrandName } from './Brand';
 import { NeonBeam } from './NeonBeam';
 import { SetupBanner } from './SetupBanner';
-import { SilkBackground } from './SilkBackground';
 import { buttonClass, cx, Spinner } from './ui';
 import { WhatsAppFab } from './WhatsAppFab';
+
+// Three.js arrives in its own chunk after the page shows, so first paint stays fast.
+const AnimatedBackground = lazy(() => import('./AnimatedBackground'));
 
 function NavItem({ to, children, onClick, index = 0 }: { to: string; children: ReactNode; onClick?: () => void; index?: number }) {
   return (
@@ -97,7 +99,9 @@ export function Layout() {
 
   return (
     <div className="isolate flex min-h-dvh flex-col">
-      {location.pathname === '/' && <SilkBackground />}
+      <Suspense fallback={null}>
+        <AnimatedBackground />
+      </Suspense>
       <SetupBanner />
       <header className="no-print sticky top-0 z-40 border-b border-white/6 bg-night-950/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:h-[4.5rem]">
@@ -156,7 +160,7 @@ export function Layout() {
         </div>
       </main>
 
-      <footer className="no-print relative mt-20 overflow-hidden border-t border-white/6">
+      <footer className="no-print relative mt-20 overflow-hidden border-t border-white/6 bg-night-950/80 backdrop-blur-sm">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-12 text-[0.95rem] text-ink-300 sm:grid-cols-3">
           <div>
             <BrandName className="text-lg" />
