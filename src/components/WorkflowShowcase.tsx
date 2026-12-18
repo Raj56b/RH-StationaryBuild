@@ -1,11 +1,31 @@
-import { BookOpen, Check, ClipboardCheck, Globe2, House, MapPin, NotebookPen, Palette, PenLine, Printer, Ruler, ShoppingBag, Sparkles, Tag, Truck } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ClipboardCheck,
+  Globe2,
+  House,
+  MapPin,
+  NotebookPen,
+  Palette,
+  PenLine,
+  Printer,
+  Ruler,
+  Scissors,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Tag,
+  Truck,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cx } from './ui';
 
 /*
  * Hero showcase: how an order goes, as six short animated scenes (owner asked for a modern,
  * animated "our workflow" in the style of Apple / Google / Microsoft product pages; later: no card,
- * no text, no step bar, just the animation on a round green glow).
+ * no heading, no step bar, no background, just the animation, with plenty of small story details
+ * but no new words: the chips keep theirs).
  * You send the list → we buy everything → cover each book → print the name label → wrap it in
  * plastic → deliver. One book carries through the cover, label, wrap and delivery scenes, so it
  * changes in place. Click the picture to pause or play.
@@ -19,10 +39,10 @@ import { cx } from './ui';
 const STEPS = [
   { title: 'you send the list', ms: 4400 },
   { title: 'we buy every book and item', ms: 4200 },
-  { title: 'we cover each one', ms: 3800 },
+  { title: 'we cover each one', ms: 4200 },
   { title: 'we print your child’s name label', ms: 4000 },
   { title: 'we wrap it in plastic', ms: 3800 },
-  { title: 'we deliver it to your door', ms: 5200 },
+  { title: 'we deliver it to your door', ms: 5800 },
 ] as const;
 
 const ITEMS = [
@@ -167,6 +187,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
               <path key={i} className="wf-comet" style={vars({ '--i': i })} pathLength={100} d="M58 38 C 78 18, 96 22, 104 40" />
             ))}
           </svg>
+          <span className="wf-plane">
+            <Send aria-hidden />
+          </span>
           <div className="wf-chip wf-order">
             <span className="wf-chip-icon" style={{ background: 'linear-gradient(135deg, #a66cf5, #5263e0)' }}>
               <ClipboardCheck aria-hidden />
@@ -181,6 +204,15 @@ export function WorkflowShowcase({ className }: { className?: string }) {
 
         {/* 2 · We buy */}
         <div className="wf-scene wf-s1">
+          {/* The till: its receipt feeds out a line per item, ticked as the item lands in the bag */}
+          <span className="wf-till">
+            <span className="wf-receipt">
+              {[80, 60, 72, 52, 66].map((w, i) => (
+                <i key={i} style={vars({ '--i': i, width: `${w}%` })} />
+              ))}
+              <b />
+            </span>
+          </span>
           <span className="wf-bag-back" />
           {ITEMS.map(({ icon: Icon, x, tint }, i) => (
             <span key={i} className="wf-item" style={{ ['--x' as string]: x, ['--i' as string]: i, background: tint } as CSSProperties}>
@@ -214,6 +246,17 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <i style={{ background: 'linear-gradient(160deg, #6ee7b7, #0d9488)' }} />
             <b className="wf-pick" />
           </span>
+          {/* A drop of the chosen colour flies to the book, then scissors trim the bottom edge */}
+          <span className="wf-blob" />
+          <span className="wf-cut" />
+          <span className="wf-scissors">
+            <Scissors aria-hidden />
+          </span>
+        </div>
+
+        {/* 5 · The roll the plastic comes off */}
+        <div className="wf-scene wf-s4">
+          <span className="wf-roll" />
         </div>
 
         {/* 3–6 · One book: covered, labelled, wrapped, then packed */}
@@ -233,6 +276,7 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             ))}
           </div>
           <span className="wf-crease" />
+          <span className="wf-press" />
           <div className="wf-label">
             <b>Sanduni Perera</b>
             <small>Visakha Vidyalaya · Grade 9</small>
@@ -256,6 +300,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             ))}
           </div>
           <span className="wf-squeegee" />
+          <span className="wf-shield">
+            <ShieldCheck aria-hidden />
+          </span>
         </div>
         <div className="wf-chip wf-tag wf-tag-2">
           <Palette aria-hidden className="wf-tag-icon" />
@@ -285,11 +332,14 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <path className="wf-road-base" d="M46 83 L 126 83" />
             <path className="wf-road" pathLength={100} d="M46 83 L 126 83" />
           </svg>
+          <span className="wf-cloud" style={{ left: '20cqw', top: '9cqw' }} />
+          <span className="wf-cloud wf-cloud-2" style={{ left: '44cqw', top: '19cqw' }} />
           {[37, 47, 57, 64].map((x, i) => (
             <span key={x} className="wf-tree" style={vars({ '--i': i, '--t': i % 2 ? 0.8 : 1, left: `${x}cqw` })} />
           ))}
           <span className="wf-box">
             <span className="wf-lid" />
+            <span className="wf-tape" />
             <small>Sanduni</small>
           </span>
           <span className="wf-truck">
@@ -300,6 +350,13 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <MapPin className="wf-pin" aria-hidden />
           </span>
           <Burst className="wf-burst-home" />
+          {/* The parent signs for it on their phone */}
+          <span className="wf-sign">
+            <svg viewBox="0 0 40 24" preserveAspectRatio="none">
+              <path className="wf-sig-line" d="M4 19 H 36" />
+              <path className="wf-sig" pathLength={100} d="M5 15 C 8 5, 11 5, 10 14 C 9 19, 14 8, 17 9 C 19 10, 16 16, 20 14 C 23 12, 24 8, 26 12 C 27 15, 30 9, 35 10" />
+            </svg>
+          </span>
           <div className="wf-chip wf-done">
             <span className="wf-chip-icon" style={{ background: 'linear-gradient(135deg, #6ee7b7, #059669)' }}>
               <Check aria-hidden />
