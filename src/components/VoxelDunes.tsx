@@ -125,6 +125,7 @@ const STYLE_ID = 'voxel-dunes-css';
 const NOISE =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 const CSS = `
+.vd-fixed { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; }
 .vd-layer { opacity: 0; transition: opacity 1.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .vd-root.is-on .vd-layer { opacity: 1; }
 .vd-grain { background: ${NOISE}; animation: vd-grain 0.9s steps(6) infinite; }
@@ -461,7 +462,24 @@ export default function VoxelDunes(props: VoxelDunesProps) {
     }
     const phone = window.matchMedia('(max-width: 640px)').matches;
     const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75));
+    // Quality steps: if frames come too slowly while it moves, it drops a step (fewer pixels,
+    // then no depth-of-field pass). It never steps back up, so it can't see-saw.
+    const tiers = phone
+      ? [
+          { ratio: 1.25, dof: true },
+          { ratio: 1, dof: true },
+          { ratio: 1, dof: false },
+          { ratio: 0.75, dof: false },
+        ]
+      : [
+          { ratio: 1.75, dof: true },
+          { ratio: 1.25, dof: true },
+          { ratio: 1, dof: true },
+          { ratio: 1, dof: false },
+        ];
+    let tier = 0;
+    const applyRatio = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tiers[tier].ratio));
+    applyRatio();
     host.appendChild(renderer.domElement);
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
     // Sized to its own box, so it works full screen or inside a section.
@@ -590,15 +608,25 @@ export default function VoxelDunes(props: VoxelDunesProps) {
     post.add(dofQuad);
     const buffer = new Vector2();
     const draw = () => {
+      if (!tiers[tier].dof) {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+        return;
+      }
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       renderer.render(post, camera);
     };
 
-    const resize = () => {
+    let sizedTo = '';
+    const resize = (force = false) => {
       const w = box.clientWidth || window.innerWidth;
       const h = box.clientHeight || window.innerHeight;
+      // Nothing changed (a resize notice can come without one): reallocating the buffers stalls a frame.
+      const key = `${w}x${h}`;
+      if (key === sizedTo && !force) return;
+      sizedTo = key;
       size.w = w;
       size.h = h;
       renderer.setSize(w, h, false);
@@ -724,11 +752,15 @@ export default function VoxelDunes(props: VoxelDunesProps) {
     let energy = 0;
     let time = 0;
     let introStart = -1;
+    let sampled = 0;
+    let slow = 0;
+    let refresh = 16.7;
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      refresh += (dt * 1000 - refresh) * 0.1;
 
       // Scrolling flies the camera forward over the field (and back when scrolling up).
       const y = window.scrollY;
@@ -768,8 +800,26 @@ export default function VoxelDunes(props: VoxelDunesProps) {
       const settling = Math.abs(aimX - parX) + Math.abs(aimY - parY) > 0.003;
 
       const moving = settling || Math.abs(goal - travel) > 0.0005 || rippling || !introDone || Math.abs(brightTarget.current - bright) > 0.002;
-      // Full rate while anything moves; about 30 fps for the slow roll at rest.
-      if (!moving && now - lastDrawn < 32) return;
+      // Up to 60 fps while anything moves (120 Hz screens would double the work for nothing
+      // you can see); about 30 fps for the slow roll at rest.
+      // `refresh` is the screen's own frame interval, so 60 and 90 Hz screens draw every frame
+      // and a 120 Hz one every other frame.
+      const since = now - lastDrawn;
+      if (since + refresh * 0.5 < (moving ? 16.6 : 33.3)) return;
+      // Too slow while moving (under ~40 fps for most of 45 frames): drop a quality step. Not
+      // during the intro, when the page is still loading around it.
+      if (moving && introDone && since < 100 && tier < tiers.length - 1) {
+        sampled++;
+        if (since > 25) slow++;
+        if (sampled >= 45) {
+          if (slow > 27) {
+            tier++;
+            applyRatio();
+            resize(true);
+          }
+          sampled = slow = 0;
+        }
+      }
       lastDrawn = now;
       fieldUniforms.uTime.value = time;
       placeCamera(time, parX, parY);
@@ -822,9 +872,11 @@ export default function VoxelDunes(props: VoxelDunesProps) {
   return (
     <div
       ref={wrap}
-      className={'vd-root' + (o.className ? ' ' + o.className : '')}
+      className={'vd-root' + (o.fixed ? ' vd-fixed' : '') + (o.className ? ' ' + o.className : '')}
       aria-hidden
-      style={{ position: o.fixed ? 'fixed' : 'absolute', inset: 0, zIndex: o.zIndex, overflow: 'hidden', pointerEvents: 'none', ...o.style }}
+      // Fixed: as tall as the screen with the browser bars hidden (100lvh, in .vd-fixed), so
+      // the bars sliding in and out while scrolling on a phone never resize the canvas.
+      style={{ ...(o.fixed ? null : { position: 'absolute', inset: 0 }), zIndex: o.zIndex, overflow: 'hidden', pointerEvents: 'none', ...o.style }}
     >
       {/* The sky before the canvas fades in, and without WebGL. */}
       <div
@@ -837,7 +889,8 @@ export default function VoxelDunes(props: VoxelDunesProps) {
       {o.vignette && (
         <div style={{ ...fill, background: `radial-gradient(ellipse 80% 75% at 50% 48%, transparent 55%, ${o.backgroundColor}b3 100%)` }} />
       )}
-      {o.grain > 0 && <div className="vd-grain" style={{ position: 'absolute', inset: '-50%', opacity: o.grain * 0.28 }} />}
+      {/* Just big enough for its ±4% jitter: a layer four times the screen cost phones memory. */}
+      {o.grain > 0 && <div className="vd-grain" style={{ position: 'absolute', inset: '-6%', opacity: o.grain * 0.28 }} />}
     </div>
   );
 }
