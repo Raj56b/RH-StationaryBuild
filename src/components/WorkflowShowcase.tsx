@@ -1,28 +1,28 @@
-import { BookOpen, Camera, Check, ClipboardCheck, Globe2, House, MapPin, NotebookPen, Palette, Pause, PenLine, Play, Printer, Ruler, ShoppingBag, Sparkles, Tag, Truck } from 'lucide-react';
+import { BookOpen, Check, ClipboardCheck, Globe2, House, MapPin, NotebookPen, Palette, PenLine, Printer, Ruler, ShoppingBag, Sparkles, Tag, Truck } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { siteConfig } from '../config/siteConfig';
 import { cx } from './ui';
 
 /*
- * Hero showcase: how an order goes, as six short animated scenes in one glass card (owner asked
- * for a modern, animated "our workflow" in the style of Apple / Google / Microsoft product pages).
+ * Hero showcase: how an order goes, as six short animated scenes (owner asked for a modern,
+ * animated "our workflow" in the style of Apple / Google / Microsoft product pages; later: no card,
+ * no text, no step bar, just the animation on a round green glow).
  * You send the list → we buy everything → cover each book → print the name label → wrap it in
  * plastic → deliver. One book carries through the cover, label, wrap and delivery scenes, so it
- * changes in place. A step bar fills as each scene plays (click a step to jump; pause button).
+ * changes in place. Click the picture to pause or play.
  *
  * The scenes are CSS keyed to `data-stage` on the root (styles in index.css, `.wf-*`); sizes are
- * in container units (cqw) of the stage, so the whole picture scales with the card. Autoplay runs
- * only while the card is on screen and the tab is visible. Reduced motion: no autoplay, every
- * scene shown in its finished state.
+ * in container units (cqw) of the stage, so the whole picture scales with its box. Autoplay runs
+ * only while it is on screen and the tab is visible. Reduced motion: no autoplay, every scene
+ * shown in its finished state.
  */
 
 const STEPS = [
-  { icon: Camera, short: 'Order', title: 'You send the list', body: 'Snap the school’s book list on your phone. That’s your part done.', ms: 4400 },
-  { icon: ShoppingBag, short: 'Buy', title: 'We buy every book and item', body: 'Textbooks, exercise books, pens, the geometry box: everything on the list.', ms: 4200 },
-  { icon: Palette, short: 'Cover', title: 'We cover each one', body: 'In the design you picked, or the school’s plain paper, corners folded neatly.', ms: 3800 },
-  { icon: Tag, short: 'Label', title: 'We print your child’s name label', body: 'Name, school, grade and subject, printed and stuck on every book.', ms: 4000 },
-  { icon: Sparkles, short: 'Wrap', title: 'We wrap it in plastic', body: 'Clear, heavy-duty glossy or matte, so it lasts the whole school year.', ms: 3800 },
-  { icon: Truck, short: 'Deliver', title: 'Delivered to your door', body: `Packed by child and brought to you in ${siteConfig.serviceArea}. You sign on your phone.`, ms: 5200 },
+  { title: 'you send the list', ms: 4400 },
+  { title: 'we buy every book and item', ms: 4200 },
+  { title: 'we cover each one', ms: 3800 },
+  { title: 'we print your child’s name label', ms: 4000 },
+  { title: 'we wrap it in plastic', ms: 3800 },
+  { title: 'we deliver it to your door', ms: 5200 },
 ] as const;
 
 const ITEMS = [
@@ -31,6 +31,32 @@ const ITEMS = [
   { icon: PenLine, x: 50, tint: 'linear-gradient(135deg, #6ee7b7, #0d9488)' },
   { icon: Ruler, x: 62, tint: 'linear-gradient(135deg, #fcd34d, #9c6e44)' },
   { icon: Globe2, x: 74, tint: 'linear-gradient(135deg, #fb7185, #e05a9c)' },
+];
+
+/** CSS custom properties for an inline style. */
+const vars = (v: Record<string, string | number>, extra?: CSSProperties) => ({ ...v, ...extra }) as CSSProperties;
+
+/** A small confetti burst (pieces fly out from one point; styles `.wf-burst`). */
+const BURST = ['#965af5', '#28bec8', '#6ee7b7', '#f0a0e0', '#fcd34d', '#5263e0', '#28bec8', '#965af5', '#fcd34d', '#6ee7b7'];
+function Burst({ className, style }: { className: string; style?: CSSProperties }) {
+  return (
+    <span className={cx('wf-burst', className)} style={style}>
+      {BURST.map((c, i) => (
+        <i key={i} style={vars({ '--a': `${i * 36 + (i % 2) * 14}deg`, '--r': 9 + (i % 3) * 3.5, '--c': c })} />
+      ))}
+    </span>
+  );
+}
+
+/** Light motes drifting across the whole picture. */
+const MOTES = [
+  { x: 8, y: 20, s: 0.9, d: 7, t: 0 },
+  { x: 22, y: 78, s: 0.6, d: 9, t: -3 },
+  { x: 46, y: 10, s: 0.7, d: 8, t: -5 },
+  { x: 63, y: 86, s: 1, d: 10, t: -2 },
+  { x: 80, y: 30, s: 0.6, d: 7.5, t: -6 },
+  { x: 93, y: 64, s: 0.8, d: 9.5, t: -1 },
+  { x: 36, y: 50, s: 0.5, d: 11, t: -4 },
 ];
 
 const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -61,7 +87,6 @@ export function WorkflowShowcase({ className }: { className?: string }) {
   const [playing, setPlaying] = useState(() => !reduceMotion());
   const [inView, setInView] = useState(true);
   const root = useRef<HTMLDivElement>(null);
-  const fills = useRef<(HTMLSpanElement | null)[]>([]);
   const elapsed = useRef(0);
 
   // Only run while on screen and the tab is visible.
@@ -75,10 +100,8 @@ export function WorkflowShowcase({ className }: { className?: string }) {
     };
   }, []);
 
-  // The clock: fills the active step's bar and moves on when it is full.
+  // The clock: moves on to the next scene when this one has played (pausing keeps its place).
   useEffect(() => {
-    const fill = fills.current[stage];
-    if (fill) fill.style.transform = `scaleX(${Math.min(1, elapsed.current / STEPS[stage].ms)})`;
     if (!playing || !inView) return;
     let raf = 0;
     let last = performance.now();
@@ -90,9 +113,7 @@ export function WorkflowShowcase({ className }: { className?: string }) {
       }
       elapsed.current += Math.min(100, now - last);
       last = now;
-      const p = elapsed.current / STEPS[stage].ms;
-      if (fill) fill.style.transform = `scaleX(${Math.min(1, p)})`;
-      if (p >= 1) {
+      if (elapsed.current >= STEPS[stage].ms) {
         elapsed.current = 0;
         setStage((s) => (s + 1) % STEPS.length);
         return;
@@ -105,40 +126,31 @@ export function WorkflowShowcase({ className }: { className?: string }) {
     };
   }, [stage, playing, inView]);
 
-  const go = (i: number) => {
-    elapsed.current = 0;
-    setStage(i);
-  };
-  const step = STEPS[stage];
   const paused = !playing || !inView;
 
   return (
     <div
       ref={root}
-      className={cx('card glass wf rounded-[1.75rem] p-3 sm:p-4', className)}
+      className={cx('wf', className)}
       data-stage={stage}
       data-paused={paused || undefined}
+      role="img"
+      aria-label={`How an order goes: ${STEPS.map((s) => s.title).join(', then ')}.`}
+      onClick={() => setPlaying((p) => !p)}
     >
-      <div className="relative z-[1] flex items-start justify-between gap-4 px-2 pt-1.5 pb-4 sm:px-3">
-        <div className="min-w-0">
-          <p className="text-grad text-sm font-medium">How BookReady works</p>
-          <p key={`t${stage}`} className="wf-swap mt-1.5 text-xl leading-tight font-medium text-white sm:text-2xl">
-            {step.title}
-          </p>
-          <p key={`b${stage}`} className="wf-swap wf-swap-late mt-1.5 min-h-[2.8em] text-sm leading-snug text-ink-200">
-            {step.body}
-          </p>
-        </div>
-        <span className="shrink-0 pt-0.5 font-display text-sm font-medium text-ink-300 tabular-nums" aria-hidden>
-          <span className="text-white">{String(stage + 1).padStart(2, '0')}</span> / {String(STEPS.length).padStart(2, '0')}
-        </span>
-      </div>
-
-      {/* The picture (decorative: the title and the step bar say the same in words) */}
+      {/* The picture (decorative: the label above says the same in words) */}
       <div className="wf-stage" aria-hidden>
+        <span className="wf-motes">
+          {MOTES.map(({ x, y, s, d, t }, i) => (
+            <i key={i} style={vars({ '--s': s, left: `${x}%`, top: `${y}%`, animationDuration: `${d}s`, animationDelay: `${t}s` })} />
+          ))}
+        </span>
+
         {/* 1 · You send the list */}
         <div className="wf-scene wf-s0">
           <div className="wf-phone">
+            <span className="wf-notch" />
+            <span className="wf-finder" />
             <div className="wf-paper">
               <span className="wf-paper-title" />
               {[78, 62, 84, 55, 70, 46].map((w, i) => (
@@ -151,6 +163,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
           </div>
           <svg className="wf-svg" viewBox="0 0 160 110" preserveAspectRatio="none">
             <path className="wf-arc" pathLength={100} d="M58 38 C 78 18, 96 22, 104 40" />
+            {[0, 1, 2].map((i) => (
+              <path key={i} className="wf-comet" style={vars({ '--i': i })} pathLength={100} d="M58 38 C 78 18, 96 22, 104 40" />
+            ))}
           </svg>
           <div className="wf-chip wf-order">
             <span className="wf-chip-icon" style={{ background: 'linear-gradient(135deg, #a66cf5, #5263e0)' }}>
@@ -175,6 +190,13 @@ export function WorkflowShowcase({ className }: { className?: string }) {
           <span className="wf-bag">
             <ShoppingBag aria-hidden />
           </span>
+          <span className="wf-ripple" />
+          <span className="wf-dots">
+            {ITEMS.map((_, i) => (
+              <i key={i} style={vars({ '--i': i })} />
+            ))}
+          </span>
+          <Burst className="wf-burst-bag" />
           <div className="wf-chip wf-bought">
             <Check className="wf-tick wf-tick-solo" aria-hidden />
             <span>
@@ -183,10 +205,22 @@ export function WorkflowShowcase({ className }: { className?: string }) {
           </div>
         </div>
 
+        {/* 3 · The cover design is picked (the ring moves to navy) */}
+        <div className="wf-scene wf-s2">
+          <span className="wf-swatches">
+            <i style={{ background: 'linear-gradient(160deg, #d6aa78, #9c6e44)' }} />
+            <i style={{ background: 'linear-gradient(160deg, #2b3a80, #18224f)' }} />
+            <i style={{ background: 'linear-gradient(160deg, #f0a0e0, #965af5)' }} />
+            <i style={{ background: 'linear-gradient(160deg, #6ee7b7, #0d9488)' }} />
+            <b className="wf-pick" />
+          </span>
+        </div>
+
         {/* 3–6 · One book: covered, labelled, wrapped, then packed */}
         <div className="wf-printer">
           <Printer aria-hidden />
           <span />
+          <i className="wf-led" />
         </div>
         <div className="wf-book">
           <div className="wf-plain">
@@ -194,6 +228,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
           </div>
           <div className="wf-cover">
             <CoverArt />
+            {['tl', 'tr', 'br', 'bl'].map((c, i) => (
+              <span key={c} className={`wf-fold wf-fold-${c}`} style={vars({ '--i': i })} />
+            ))}
           </div>
           <span className="wf-crease" />
           <div className="wf-label">
@@ -207,7 +244,18 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <span className="wf-spark" style={{ left: '18%', top: '14%' }} />
             <span className="wf-spark" style={{ left: '78%', top: '38%' }} />
             <span className="wf-spark" style={{ left: '30%', top: '86%' }} />
+            {[
+              [24, 22],
+              [70, 30],
+              [40, 48],
+              [76, 62],
+              [22, 74],
+              [58, 84],
+            ].map(([x, y]) => (
+              <span key={`${x}-${y}`} className="wf-bubble" style={vars({ '--f': y / 100, left: `${x}%`, top: `${y}%` })} />
+            ))}
           </div>
+          <span className="wf-squeegee" />
         </div>
         <div className="wf-chip wf-tag wf-tag-2">
           <Palette aria-hidden className="wf-tag-icon" />
@@ -237,6 +285,9 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <path className="wf-road-base" d="M46 83 L 126 83" />
             <path className="wf-road" pathLength={100} d="M46 83 L 126 83" />
           </svg>
+          {[37, 47, 57, 64].map((x, i) => (
+            <span key={x} className="wf-tree" style={vars({ '--i': i, '--t': i % 2 ? 0.8 : 1, left: `${x}cqw` })} />
+          ))}
           <span className="wf-box">
             <span className="wf-lid" />
             <small>Sanduni</small>
@@ -248,6 +299,7 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             <House aria-hidden />
             <MapPin className="wf-pin" aria-hidden />
           </span>
+          <Burst className="wf-burst-home" />
           <div className="wf-chip wf-done">
             <span className="wf-chip-icon" style={{ background: 'linear-gradient(135deg, #6ee7b7, #059669)' }}>
               <Check aria-hidden />
@@ -258,39 +310,6 @@ export function WorkflowShowcase({ className }: { className?: string }) {
             </span>
           </div>
         </div>
-      </div>
-
-      {/* Step bar */}
-      <div className="relative z-[1] mt-3 flex items-center gap-2 px-1">
-        <ol className="grid flex-1 grid-cols-6 gap-1.5" aria-label="How an order goes">
-          {STEPS.map(({ icon: Icon, short, title }, i) => (
-            <li key={short}>
-              <button
-                type="button"
-                onClick={() => go(i)}
-                aria-current={i === stage ? 'step' : undefined}
-                aria-label={`Step ${i + 1}: ${title}`}
-                className={cx('wf-step group', i === stage && 'is-on', i < stage && 'is-done')}
-              >
-                <span className="wf-bar">
-                  <span ref={(el) => void (fills.current[i] = el)} style={{ transform: `scaleX(${i < stage ? 1 : 0})` }} />
-                </span>
-                <span className="flex items-center justify-center gap-1">
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="wf-step-label truncate text-[0.78rem] font-medium">{short}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          onClick={() => setPlaying((p) => !p)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-200 ring-1 ring-white/10 transition-colors hover:bg-white/8 hover:text-white"
-          aria-label={playing ? 'Pause the animation' : 'Play the animation'}
-        >
-          {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-        </button>
       </div>
     </div>
   );

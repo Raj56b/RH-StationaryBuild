@@ -123,12 +123,9 @@ export default function Landing() {
   const { user } = useAuth();
   // Glass cards: aurora glass (src/components/AuroraGlass.tsx, also kept in Raj56b/web-animations).
   useEffect(() => {
-    const stop = applyAuroraGlass('main .glass:not(.wf)');
-    // The hero showcase: glass and rim light only (owner: no aurora there); interactive, so no hover lift or rim flow.
-    const stopHero = applyAuroraGlass('main .glass.wf', { aurora: false, flow: false, lift: false });
+    const stop = applyAuroraGlass('main .glass');
     return () => {
       stop();
-      stopHero();
     };
   }, []);
 
@@ -163,7 +160,7 @@ export default function Landing() {
                 <PackageSearch className="size-5" aria-hidden /> {user ? 'My orders' : 'Track an order'}
               </Link>
             </Reveal>
-            <Reveal as="p" delay={320} className="mt-5 text-sm text-ink-300">
+            <Reveal as="p" delay={320} className="mt-5 text-sm text-[#ffec83]">
               Takes about 2 minutes. No payment now: you approve the quote first.
             </Reveal>
           </div>
