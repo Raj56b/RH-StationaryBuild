@@ -7,9 +7,9 @@ import { ButtonLink, Spinner } from './components/ui';
 import { siteConfig } from './config/siteConfig';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
-import OrderWizard from './pages/order/OrderWizard';
 import Track from './pages/Track';
 
+const OrderWizard = lazy(() => import('./pages/order/OrderWizard'));
 const Orders = lazy(() => import('./pages/Orders'));
 const OrderDetail = lazy(() => import('./pages/OrderDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -20,6 +20,7 @@ const PrintLabels = lazy(() => import('./pages/admin/PrintLabels'));
 
 /** Fetch the customer pages in the background so the curtain never lifts onto a spinner. */
 function preloadCustomerPages() {
+  void import('./pages/order/OrderWizard');
   void import('./pages/Orders');
   void import('./pages/OrderDetail');
   void import('./pages/Profile');

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Eye, Minus, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Eye, LayoutGrid, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NameCard } from '../../components/namecards/NameCard';
@@ -133,6 +133,9 @@ function Cards({ set, theme, limit }: { set: CardSet; theme: string; limit?: num
   );
 }
 
+/** Designs shown before "Show all": a screen or two on a phone. Plain is always among them. */
+const FIRST = 12;
+
 const POP_MAX = 12;
 
 /** Desktop: the whole set floats beside the thumbnail while the mouse rests on it. It never catches the mouse. */
@@ -252,6 +255,7 @@ export function NameCardPicker({ child, onChange }: { child: ChildDraft; onChang
   const set = useCardSet(child);
   const [hover, setHover] = useState<{ theme: string; at: DOMRect } | null>(null);
   const [full, setFull] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const wait = useRef(0);
   const touch = useRef(false);
 
@@ -270,11 +274,17 @@ export function NameCardPicker({ child, onChange }: { child: ChildDraft; onChang
 
   const { subjects, sample: _sample, ...data } = set;
   const pick = (id: string) => onChange({ name_card: id });
+  const plain = CARD_CHOICES[CARD_CHOICES.length - 1];
+  const first = [...CARD_CHOICES.slice(0, FIRST - 1), plain];
+  // A design picked from further down stays in sight when the list is short.
+  const picked = CARD_CHOICES.find((c) => c.id === child.name_card);
+  if (picked && !first.includes(picked)) first[FIRST - 2] = picked;
+  const choices = all ? CARD_CHOICES : first;
 
   return (
     <div>
       <div role="radiogroup" aria-label="Name card design" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {CARD_CHOICES.map((c) => {
+        {choices.map((c) => {
           const active = child.name_card === c.id;
           const show = (el: HTMLElement, delay: number) => {
             window.clearTimeout(wait.current);
@@ -329,6 +339,9 @@ export function NameCardPicker({ child, onChange }: { child: ChildDraft; onChang
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button variant="secondary" size="sm" icon={<Eye className="size-4" aria-hidden />} onClick={() => setFull(child.name_card)}>
           {set.sample ? 'See example cards' : `See all ${subjects.length} card${subjects.length === 1 ? '' : 's'}`}
+        </Button>
+        <Button variant="secondary" size="sm" icon={<LayoutGrid className="size-4" aria-hidden />} onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? 'Show fewer designs' : `Show all ${CARD_CHOICES.length} designs`}
         </Button>
       </div>
 

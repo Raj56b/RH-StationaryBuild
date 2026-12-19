@@ -604,6 +604,15 @@ body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-o
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: 1rem;
 }
+/* The sticker edge: a second copy of the character under the first, all white with fat outlines. Plain vectors, so it prints sharp. */
+.nc-sticker * {
+  fill: #fff !important;
+  stroke: #fff !important;
+  stroke-width: 22px !important;
+  stroke-dasharray: none !important;
+  stroke-linejoin: round !important;
+  opacity: 1 !important;
+}
 .name-pop {
   animation: name-pop 0.22s var(--ease-out-expo) backwards;
 }

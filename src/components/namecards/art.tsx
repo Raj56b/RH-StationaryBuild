@@ -4,13 +4,13 @@
  */
 import type { ReactNode } from 'react';
 
-const INK = '#2e2a3b';
+export const INK = '#2e2a3b';
 
 /* ── Faces ───────────────────────────────────────────────── */
 
-type EyeKind = 'open' | 'happy' | 'wink';
+export type EyeKind = 'open' | 'happy' | 'wink';
 
-function Eyes({ x = 120, y, gap = 32, r = 8.5, kind = 'open', c = INK }: { x?: number; y: number; gap?: number; r?: number; kind?: EyeKind; c?: string }) {
+export function Eyes({ x = 120, y, gap = 32, r = 8.5, kind = 'open', c = INK }: { x?: number; y: number; gap?: number; r?: number; kind?: EyeKind; c?: string }) {
   const open = (cx: number) => (
     <g key={cx}>
       <circle cx={cx} cy={y} r={r} fill={c} />
@@ -28,19 +28,19 @@ function Eyes({ x = 120, y, gap = 32, r = 8.5, kind = 'open', c = INK }: { x?: n
   );
 }
 
-const Cheeks = ({ x = 120, y, gap = 52, c = '#ff8f9c', o = 0.65, r = 12 }: { x?: number; y: number; gap?: number; c?: string; o?: number; r?: number }) => (
+export const Cheeks = ({ x = 120, y, gap = 52, c = '#ff8f9c', o = 0.65, r = 12 }: { x?: number; y: number; gap?: number; c?: string; o?: number; r?: number }) => (
   <g fill={c} opacity={o}>
     <ellipse cx={x - gap} cy={y} rx={r} ry={r * 0.68} />
     <ellipse cx={x + gap} cy={y} rx={r} ry={r * 0.68} />
   </g>
 );
 
-const Smile = ({ x = 120, y, w = 10, c = INK, s = 4 }: { x?: number; y: number; w?: number; c?: string; s?: number }) => (
+export const Smile = ({ x = 120, y, w = 10, c = INK, s = 4 }: { x?: number; y: number; w?: number; c?: string; s?: number }) => (
   <path d={`M${x - w} ${y}q${w} ${w * 1.1} ${w * 2} 0`} fill="none" stroke={c} strokeWidth={s} strokeLinecap="round" />
 );
 
 /** The little "w" mouth under an animal's nose. */
-const Muzzle = ({ y, c = INK }: { y: number; c?: string }) => (
+export const Muzzle = ({ y, c = INK }: { y: number; c?: string }) => (
   <path d={`M106 ${y}q7 9 14 0q7 9 14 0`} fill="none" stroke={c} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
 );
 
@@ -49,7 +49,7 @@ const Muzzle = ({ y, c = INK }: { y: number; c?: string }) => (
 const HEAD = 'M28 122C28 66 66 40 120 40s92 26 92 82c0 50-40 70-92 70s-92-20-92-70z';
 
 /** Shared body: feet, arms, tummy and a big round head. Ears, tail and face are passed in. */
-function Critter({
+export function Critter({
   fur,
   line,
   tummy,
@@ -84,7 +84,7 @@ function Critter({
   );
 }
 
-const RoundEars = ({ c, inner, x = 70, y = 56, r = 29 }: { c: string; inner: string; x?: number; y?: number; r?: number }) => (
+export const RoundEars = ({ c, inner, x = 70, y = 56, r = 29 }: { c: string; inner: string; x?: number; y?: number; r?: number }) => (
   <>
     {[120 - x, 120 + x].map((cx) => (
       <g key={cx}>
@@ -95,7 +95,7 @@ const RoundEars = ({ c, inner, x = 70, y = 56, r = 29 }: { c: string; inner: str
   </>
 );
 
-const PointEars = ({ c, inner, tip }: { c: string; inner: string; tip?: string }) => (
+export const PointEars = ({ c, inner, tip }: { c: string; inner: string; tip?: string }) => (
   <>
     {[1, -1].map((s) => (
       <g key={s} transform={s < 0 ? 'translate(240 0) scale(-1 1)' : undefined}>
@@ -406,7 +406,7 @@ const Puffer = () => (
   </g>
 );
 
-const starPath = (cx: number, cy: number, r: number, inner = 0.52) =>
+export const starPath = (cx: number, cy: number, r: number, inner = 0.52) =>
   Array.from({ length: 10 }, (_, i) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     const q = i % 2 ? r * inner : r;

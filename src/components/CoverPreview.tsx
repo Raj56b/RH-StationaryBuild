@@ -1,8 +1,9 @@
-import { useId } from 'react';
+import { lazy, Suspense, useId } from 'react';
 import type { CoverDesignId, PlasticTypeId } from '../config/siteConfig';
 import { classLine } from '../lib/labels';
-import { NameCard } from './namecards/NameCard';
-import { cardTheme } from './namecards/themes';
+
+// All the name card drawings sit in their own chunk: the home page shows covers without them.
+const NameCard = lazy(() => import('./namecards/NameCard').then((m) => ({ default: m.NameCard })));
 
 export interface CoverPreviewProps {
   design: CoverDesignId;
@@ -75,6 +76,7 @@ export function CoverPreview({
   title,
 }: CoverPreviewProps) {
   const uid = useId().replace(/:/g, '');
+  const hasCard = !!nameCard && nameCard !== 'plain';
   const id = (k: string) => `${uid}-${k}`;
 
   const name = childName.trim() || 'Your child’s name';
@@ -229,23 +231,25 @@ export function CoverPreview({
         )}
 
         {/* the printed name label */}
-        {cardTheme(nameCard) && (
+        {hasCard && (
           <>
             <rect x={book.x + 22} y={label.y + 14} width={book.w - 36} height={((book.w - 36) * 4) / 9} rx="11" fill="#000" opacity="0.2" />
-            <NameCard
-              theme={nameCard}
-              i={nameCardIndex}
-              name={name}
-              className={classLine(grade, classSection)}
-              subject={subjectText}
-              x={book.x + 22}
-              y={label.y + 12}
-              width={book.w - 36}
-              height={((book.w - 36) * 4) / 9}
-            />
+            <Suspense fallback={null}>
+              <NameCard
+                theme={nameCard}
+                i={nameCardIndex}
+                name={name}
+                className={classLine(grade, classSection)}
+                subject={subjectText}
+                x={book.x + 22}
+                y={label.y + 12}
+                width={book.w - 36}
+                height={((book.w - 36) * 4) / 9}
+              />
+            </Suspense>
           </>
         )}
-        <g display={cardTheme(nameCard) ? 'none' : undefined}>
+        <g display={hasCard ? 'none' : undefined}>
           <rect x={label.x} y={label.y + 2} width={label.w} height={label.h} rx={design === 'playful' ? 14 : 6} fill="#000" opacity="0.12" />
           <rect
             x={label.x}

@@ -82,10 +82,42 @@ const WritingLine = ({ x1, x2, y, c }: { x1: number; x2: number; y: number; c: s
   <path d={`M${x1} ${y}H${x2}`} stroke={c} strokeWidth="3.4" strokeLinecap="round" strokeDasharray="0.1 9" />
 );
 
-function Row({ caption, value, x, w, y, ink, line }: { caption: string; value: string; x: number; w: number; y: number; ink: string; line: string }) {
+/** The white writing area of a coloured card. */
+function Panel({ x, w, kind, line }: NonNullable<CardTheme['panel']> & { line: string }) {
+  if (kind === 'blob')
+    return (
+      <path
+        d="M60 10C150-8 220 22 320 10S520-6 562 44C600 96 572 150 580 210S586 318 520 332C430 350 360 322 260 334S90 352 36 310C-10 262 18 200 10 140S0 30 60 10z"
+        transform={`translate(${x} 28) scale(${w / 590} 1)`}
+        fill="#fff"
+      />
+    );
+  if (kind === 'scallop') {
+    // Bumps of about 5 mm all the way round, a whole number on each side.
+    const r = 25;
+    const [cols, rows] = [Math.round((w - 2 * r) / 45), Math.round((328 - 2 * r) / 45)];
+    const at = (k: number, n: number, size: number) => r + (k * (size - 2 * r)) / n;
+    return (
+      <g fill="#fff">
+        <rect x={x + r} y={36 + r} width={w - 2 * r} height={328 - 2 * r} />
+        {Array.from({ length: cols + 1 }, (_, k) => [36 + r, 364 - r].map((cy) => <circle key={`${k}-${cy}`} cx={x + at(k, cols, w)} cy={cy} r={r} />))}
+        {Array.from({ length: rows - 1 }, (_, k) => [x + r, x + w - r].map((cx) => <circle key={`${k}-${cx}`} cx={cx} cy={36 + at(k + 1, rows, 328)} r={r} />))}
+      </g>
+    );
+  }
+  return (
+    <>
+      <rect x={x} y="36" width={w} height="328" rx="44" fill="#fff" />
+      {kind === 'stitch' && <rect x={x + 13} y="49" width={w - 26} height="302" rx="32" fill="none" stroke={line} strokeWidth="3.4" strokeDasharray="13 10" strokeLinecap="round" opacity="0.7" />}
+    </>
+  );
+}
+
+function Row({ caption, value, x, w, y, ink, line, pill }: { caption: string; value: string; x: number; w: number; y: number; ink: string; line: string; pill?: boolean }) {
   const at = x + 118;
   return (
     <>
+      {pill && <rect x={x - 24} y={y - 44} width={w + 48} height="66" rx="33" fill="#fff" />}
       <text x={x} y={y} fontSize="27" fontWeight="500" fill={line}>
         {caption}
       </text>
@@ -94,7 +126,8 @@ function Row({ caption, value, x, w, y, ink, line }: { caption: string; value: s
           {value}
         </text>
       )}
-      <WritingLine x1={at} x2={x + w} y={y + 15} c={line} />
+      {/* A pill is its own line; only an empty one needs the dots to write on. */}
+      {(!pill || !value) && <WritingLine x1={at} x2={x + w} y={y + (pill ? 9 : 15)} c={line} />}
     </>
   );
 }
@@ -103,24 +136,33 @@ function PictureCard({ theme, i, name, className, subject, clip }: NameCardData 
   const v = theme.variants[i % theme.variants.length];
   const { x, w } = theme.text;
   const laid = layName(name, w - 10, 56, 39);
-  const { Back, Front } = theme;
+  const two = laid.lines.length > 1;
+  const { Back, Front, Over, pills } = theme;
   return (
     <g clipPath={`url(#${clip})`}>
       <rect width="900" height="400" fill={v.base} />
       <Back v={v} i={i} />
-      {theme.panel && <rect x={theme.panel.x} y="36" width={theme.panel.w} height="328" rx="44" fill="#fff" />}
+      {theme.panel && <Panel {...theme.panel} line={v.line} />}
       {Front && <Front v={v} i={i} />}
       <g transform={`translate(${theme.art.x} ${theme.art.y}) scale(${theme.art.s})`}>
+        {theme.sticker && (
+          <g className="nc-sticker">
+            <v.Art />
+          </g>
+        )}
         <v.Art />
       </g>
+      {Over && <Over v={v} i={i} />}
+      {pills && <rect x={x - 24} y={two ? 42 : 66} width={w + 48} height={two ? 114 : 90} rx="45" fill="#fff" />}
       {laid.lines.map((l, k) => (
-        <text key={k} x={x} y={laid.lines.length > 1 ? 92 + k * 44 : 128} fontSize={laid.size} fontWeight="600" fill={v.ink}>
+        <text key={k} x={x} y={two ? (pills ? 88 : 92) + k * 44 : 128} fontSize={laid.size} fontWeight="600" fill={v.ink}>
           {l}
         </text>
       ))}
-      <WritingLine x1={x} x2={x + w} y={151} c={v.line} />
-      <Row caption="Class" value={className} x={x} w={w} y={219} ink={v.ink} line={v.line} />
-      <Row caption="Subject" value={subject} x={x} w={w} y={302} ink={v.ink} line={v.line} />
+      {!pills && <WritingLine x1={x} x2={x + w} y={151} c={v.line} />}
+      <Row caption="Class" value={className} x={x} w={w} y={pills ? 221 : 219} ink={v.ink} line={v.line} pill={pills} />
+      <Row caption="Subject" value={subject} x={x} w={w} y={302} ink={v.ink} line={v.line} pill={pills} />
+      {theme.dotted && <rect x="15" y="15" width="870" height="370" rx="32" fill="none" stroke={v.line} strokeWidth="8" strokeDasharray="0.1 18.7" strokeLinecap="round" />}
       {theme.outline && <rect x="2.5" y="2.5" width="895" height="395" rx="40" fill="none" stroke={v.line} strokeWidth="5" />}
     </g>
   );
