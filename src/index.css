@@ -598,6 +598,31 @@ body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-o
 }
 
 /* ── Print: label sheet only ─────────────────────────────── */
+/* Name cards (components/namecards): the sheet on the print page, the hover popup and the full-set dialog. */
+.name-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.name-pop {
+  animation: name-pop 0.22s var(--ease-out-expo) backwards;
+}
+.name-dialog[open] {
+  animation: name-pop 0.3s var(--ease-out-expo) backwards;
+}
+@keyframes name-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-pop,
+  .name-dialog[open] {
+    animation: none;
+  }
+}
+
 @media print {
   @page {
     size: A4;
@@ -617,6 +642,12 @@ body:has(.field-bg) main :is(.text-grad, .text-grad-warm, .text-outline, .text-o
   .print-sheet {
     padding: 0 !important;
     max-width: none !important;
+  }
+  /* Real size on paper: two 90 x 40 mm cards across, six rows to a page. */
+  .name-cards {
+    grid-template-columns: 90mm 90mm !important;
+    justify-content: center;
+    gap: 4mm !important;
   }
   .label-card {
     break-inside: avoid;

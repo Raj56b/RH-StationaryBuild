@@ -101,6 +101,25 @@ export const siteConfig = {
     'Lunch Box/Water Bottle',
   ],
 
+  /** Subjects offered under "Books to label". Parents can add their own too. */
+  labelSubjects: [
+    'Sinhala',
+    'Tamil',
+    'English',
+    'Mathematics',
+    'Environment Studies',
+    'Science',
+    'Religion',
+    'History',
+    'Geography',
+    'Civics',
+    'Health & PE',
+    'ICT',
+    'Art',
+    'Music',
+    'Dancing',
+  ],
+
   /** Suggestions in the "Type items" list. Customers can still type anything. */
   itemSuggestions: [
     'Exercise book, single rule, 80 pages',

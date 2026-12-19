@@ -60,6 +60,12 @@ export interface ManualItem {
   notes: string;
 }
 
+/** Books that need a name card: one card is printed per book. */
+export interface LabelSubject {
+  name: string;
+  qty: number;
+}
+
 export interface StationeryAddons {
   items: string[];
   notes: string;
@@ -85,6 +91,9 @@ export interface OrderChild {
   cover_notes: string | null;
   plastic_type: PlasticTypeId;
   label_subject_mode: LabelSubjectMode;
+  /** Name card template (components/namecards/themes.tsx). Missing on orders older than the column. */
+  name_card?: string | null;
+  label_subjects?: LabelSubject[] | null;
   manual_items: ManualItem[];
   stationery_addons: StationeryAddons;
   uploaded_files: UploadedFile[];

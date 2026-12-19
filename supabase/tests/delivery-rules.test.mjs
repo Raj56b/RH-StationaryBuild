@@ -131,5 +131,19 @@ const confirmCall = calls.find((c) => c.body.record?.id === o2 && c.body.record?
 ok(confirmCall && confirmCall.body.record.delivery_confirmed_via === 'signature' && confirmCall.body.old_record.status === 'out_for_delivery', 'notify trigger sends the confirmation with old and new rows');
 ok(!JSON.stringify(calls).includes(`"code":"${code}"`) && !calls.some((c) => c.body.table === 'order_delivery_codes'), 'delivery codes never go to the notify function');
 
+// Name cards: the customer's choice is stored with the order, only an admin can change it later
+const o5 = (await newOrder()).id;
+const cards = JSON.stringify([{ name: 'Sinhala', qty: 2 }, { name: 'Mathematics', qty: 1 }]);
+const child = await as(C, () => one(`insert into public.order_children (order_id, child_name, name_card, label_subjects) values ($1, 'Sanduni', 'friends', $2) returning id, name_card, label_subjects`, [o5, cards]));
+ok(child.name_card === 'friends' && child.label_subjects[0].qty === 2, 'customer order keeps the name card design and subjects');
+const bare = await as(C, () => one(`insert into public.order_children (order_id, child_name) values ($1, 'Kavindu') returning name_card, label_subjects`, [o5]));
+ok(bare.name_card === 'plain' && bare.label_subjects.length === 0, 'without a choice the card is plain with no subjects');
+await as(C, () => db.query(`update public.order_children set name_card = 'sea' where id = $1`, [child.id]));
+ok((await one(`select name_card from public.order_children where id = $1`, [child.id])).name_card === 'friends', 'customer cannot change the name card after ordering');
+await as(A, () => db.query(`update public.order_children set name_card = 'space', label_subjects = '[{"name":"English","qty":3}]' where id = $1`, [child.id]));
+const saved = await one(`select name_card, label_subjects from public.order_children where id = $1`, [child.id]);
+ok(saved.name_card === 'space' && saved.label_subjects[0].qty === 3, 'admin can save the design and subjects');
+await expectError('subjects must be a list', () => as(A, () => db.query(`update public.order_children set label_subjects = '{"a":1}' where id = $1`, [child.id])), 'check');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

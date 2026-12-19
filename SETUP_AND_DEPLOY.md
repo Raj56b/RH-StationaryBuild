@@ -230,7 +230,7 @@ Test it by placing an order. You should get the alerts within a few seconds. If 
 3. Press **Send quote on WhatsApp**. The quote message opens in your own WhatsApp, ready to send.
 4. The parent taps **Approve quote** (or **Request changes**) on their order page.
 5. Move the order along with **Move to …**. Add a note if the customer should see one.
-6. Press **Print labels** for a ready-to-print A4 sheet of name stickers.
+6. Press **Print name cards** for ready-to-print A4 sheets (90 × 40 mm, 12 to a page). The design and subjects the parent chose are filled in. If they only sent a photo, type the subjects from it, one line per book, and press **Save design and subjects**. In the print window keep the scale at 100%.
 7. For bank transfers, check the uploaded slip and press **Mark as paid**.
 8. At handover, the **customer** confirms delivery, not you:
    - When the order is **Out for Delivery**, the customer's order page shows **Got your books?** They sign there with a finger, on their own phone, and tap **Confirm I received my order**. The order moves to **Delivered** by itself, and you get an email and Telegram alert.

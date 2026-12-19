@@ -1,11 +1,13 @@
-import { BookOpen, ChevronDown, PackagePlus, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, PackagePlus, Sparkles, Tags, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { FileUploader } from '../../components/FileUploader';
 import { Alert, Button, Input, Textarea, cx } from '../../components/ui';
 import { siteConfig } from '../../config/siteConfig';
+import { syncSubjects } from '../../lib/labels';
 import type { ChildDraft } from '../../lib/orders';
 import type { ManualItem, SavedChild } from '../../lib/types';
 import { AddChildCard, AddonChips, ServiceChoice, TypeItemsRow } from './ChildParts';
+import { BooksToLabel, NameCardPicker } from './NameCards';
 import type { StepProps } from './shared';
 
 const fieldClass =
@@ -198,13 +200,27 @@ function ChildCard({
             <p className="mb-5 text-sm text-ink-300">A photo is enough. Type items too if you want to add or change anything.</p>
             <FileUploader files={child.files} onChange={(files) => onChange({ files })} />
             <div className="mt-6">
-              <ManualItems items={child.manual_items} onChange={(manual_items) => onChange({ manual_items })} />
+              <ManualItems
+                items={child.manual_items}
+                onChange={(manual_items) => onChange({ manual_items, label_subjects: syncSubjects(child.label_subjects, child.manual_items, manual_items) })}
+              />
             </div>
             {err('list') && (
               <Alert tone="error" className="mt-3">
                 {err('list')}
               </Alert>
             )}
+          </div>
+
+          <div>
+            <p className="mb-1.5 flex items-center gap-2 font-display text-lg font-medium text-white">
+              <Tags className="size-5 text-ink-200" aria-hidden /> Name cards
+            </p>
+            <p className="mb-6 text-sm text-ink-200">Every book gets a name card. Tell us which books, then pick a design.</p>
+            <p className="mb-3 font-medium text-white">Books to label</p>
+            <BooksToLabel value={child.label_subjects} onChange={(label_subjects) => onChange({ label_subjects })} />
+            <p className="mt-8 mb-3 font-medium text-white">Choose a design</p>
+            <NameCardPicker child={child} onChange={onChange} />
           </div>
 
           <div>

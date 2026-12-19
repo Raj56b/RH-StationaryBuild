@@ -9,7 +9,7 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
   const idx = Math.min(Math.max(activeChild, 0), draft.children.length - 1);
   const child = draft.children[idx];
   const [copied, setCopied] = useState(false);
-  const subjects = child.manual_items.map((m) => m.name.trim()).filter(Boolean);
+  const subjects = child.label_subjects.map((s) => s.name);
   const [subjectIdx, setSubjectIdx] = useState(0);
   const subject = subjects.length ? subjects[subjectIdx % subjects.length] : 'Mathematics';
 
@@ -20,6 +20,8 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
     classSection: child.class_section,
     subject,
     subjectMode: child.label_subject_mode,
+    nameCard: child.name_card,
+    nameCardIndex: subjects.length ? subjectIdx % subjects.length : 0,
     plastic: child.plastic_type,
     coverNotes: child.cover_notes,
   };
@@ -31,7 +33,6 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
           cover_design: child.cover_design,
           cover_notes: child.cover_notes,
           plastic_type: child.plastic_type,
-          label_subject_mode: child.label_subject_mode,
         });
     });
     setCopied(true);
@@ -129,20 +130,6 @@ export function StepCovers({ draft, setChild, activeChild, setActiveChild }: Ste
               value={child.plastic_type}
               onChange={(v) => setChild(idx, { plastic_type: v })}
               options={siteConfig.plasticTypes.map((p) => ({ value: p.id, label: p.name, description: p.description }))}
-            />
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-xl font-medium">Subject line on labels</h3>
-            <ChoiceGroup
-              name="Subject line on labels"
-              columns={1}
-              value={child.label_subject_mode}
-              onChange={(v) => setChild(idx, { label_subject_mode: v })}
-              options={[
-                { value: 'preprint', label: 'Print the subjects', description: 'We print each subject from the book list.' },
-                { value: 'blank', label: 'Leave it blank', description: 'Your child writes the subject in later.' },
-              ]}
             />
           </div>
 

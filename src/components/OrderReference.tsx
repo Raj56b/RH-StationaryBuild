@@ -2,8 +2,10 @@ import { Download, ExternalLink, FileText, MapPin } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { isPdf } from '../lib/files';
 import { shortDate } from '../lib/format';
+import { countCards, subjectSummary, subjectsFromItems } from '../lib/labels';
 import type { OrderChild, OrderWithRelations } from '../lib/types';
 import { CoverPreview } from './CoverPreview';
+import { cardThemeName } from './namecards/themes';
 import { Detail, Panel } from './ui';
 
 export function isMapsLink(s: string) {
@@ -86,6 +88,7 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
   const design = siteConfig.coverDesigns.find((d) => d.id === child.cover_design);
   const plastic = siteConfig.plasticTypes.find((p) => p.id === child.plastic_type);
   const items = child.manual_items ?? [];
+  const subjects = child.label_subjects?.length ? child.label_subjects : subjectsFromItems(items);
   const addons = child.stationery_addons?.items ?? [];
   return (
     <Panel>
@@ -106,6 +109,12 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
               {child.cover_notes && <span className="block text-ink-200">{child.cover_notes}</span>}
             </Detail>
             <Detail label="Plastic">{plastic?.name}</Detail>
+            <Detail label="Name cards">
+              {cardThemeName(child.name_card)}
+              {subjects.length > 0 && `, ${countCards(subjects)} card${countCards(subjects) > 1 ? 's' : ''}`}
+              {subjects.length > 0 && <span className="block text-ink-200">{subjectSummary(subjects)}</span>}
+              {admin && !subjects.length && <span className="block text-amber-200">No subjects given. Add them from the book list under Print name cards.</span>}
+            </Detail>
             <Detail label="Subject line">{child.label_subject_mode === 'preprint' ? 'Printed' : 'Left blank'}</Detail>
           </dl>
         </div>
@@ -116,7 +125,8 @@ export function ChildPanel({ child, urls, admin }: { child: OrderChild; urls: Re
             school={child.school_name ?? ''}
             grade={child.grade ?? ''}
             classSection={child.class_section ?? ''}
-            subject={items[0]?.name}
+            subject={subjects[0]?.name}
+            nameCard={child.name_card}
             subjectMode={child.label_subject_mode}
             plastic={child.plastic_type}
             coverNotes={child.cover_notes ?? ''}

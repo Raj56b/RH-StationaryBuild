@@ -103,6 +103,9 @@ create table if not exists public.order_children (
   uploaded_files      jsonb not null default '[]'::jsonb,
   sort_order          int not null default 0
 );
+-- Name cards: the chosen template, and one entry per subject with how many books it has ([{"name":"Sinhala","qty":2}]).
+alter table public.order_children add column if not exists name_card text not null default 'plain' check (char_length(name_card) <= 40);
+alter table public.order_children add column if not exists label_subjects jsonb not null default '[]'::jsonb check (jsonb_typeof(label_subjects) = 'array');
 create index if not exists order_children_order_idx on public.order_children (order_id);
 
 create table if not exists public.order_status_history (

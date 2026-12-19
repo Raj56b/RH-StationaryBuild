@@ -168,7 +168,7 @@ export default function AdminOrderDetail() {
             <MessageCircle className="size-5" aria-hidden /> WhatsApp customer
           </a>
           <ButtonLink to={`/admin/orders/${order.id}/labels`} variant="secondary">
-            <Printer className="size-4" aria-hidden /> Print labels
+            <Printer className="size-4" aria-hidden /> Print name cards
           </ButtonLink>
         </div>
       </div>

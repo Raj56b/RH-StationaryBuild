@@ -1,8 +1,10 @@
 import type { CoverDesignId, PlasticTypeId } from '../config/siteConfig';
 import { uploadFile } from './files';
+import { subjectSummary } from './labels';
 import { supabase } from './supabase';
 import type {
   DeliveryDetails,
+  LabelSubject,
   LabelSubjectMode,
   ManualItem,
   OrderWithRelations,
@@ -28,6 +30,8 @@ export interface ChildDraft {
   cover_notes: string;
   plastic_type: PlasticTypeId;
   label_subject_mode: LabelSubjectMode;
+  name_card: string;
+  label_subjects: LabelSubject[];
 }
 
 export interface OrderDraft {
@@ -56,6 +60,8 @@ export function emptyChild(partial: Partial<ChildDraft> = {}): ChildDraft {
     cover_notes: '',
     plastic_type: 'standard_clear',
     label_subject_mode: 'preprint',
+    name_card: 'plain',
+    label_subjects: [],
     ...partial,
   };
 }
@@ -91,6 +97,17 @@ export async function fetchOrder(id: string) {
 }
 
 const clean = (s: string) => s.trim() || null;
+
+/** The database has no name_card / label_subjects columns yet (schema.sql needs re-running). */
+export const isMissingNameCards = (e: { code?: string; message?: string }) =>
+  (e.code === 'PGRST204' || e.code === '42703') && /name_card|label_subjects/.test(e.message ?? '');
+
+/** Admin: saves the template and the final subjects from the print page. */
+export async function saveNameCards(childId: string, name_card: string, label_subjects: LabelSubject[]) {
+  const { error } = await supabase.from('order_children').update({ name_card, label_subjects }).eq('id', childId);
+  if (!error) return;
+  throw isMissingNameCards(error) ? new Error('Re-run supabase/schema.sql in the SQL Editor first, so orders can store name cards.') : error;
+}
 
 /**
  * Uploads files first (so a failed upload leaves no half-made order),
@@ -149,13 +166,26 @@ export async function submitOrder(draft: OrderDraft, userId: string, onProgress?
     cover_notes: clean(c.cover_notes),
     plastic_type: c.plastic_type,
     label_subject_mode: c.label_subject_mode,
+    name_card: c.name_card,
+    label_subjects: c.label_subjects,
     manual_items: c.manual_items
       .filter((m) => m.name.trim())
       .map((m) => ({ name: m.name.trim(), qty: Math.max(1, Number(m.qty) || 1), notes: m.notes.trim() })),
     stationery_addons: { items: c.addons, notes: c.addon_notes.trim() },
     uploaded_files: uploadedPerChild[i],
   }));
-  const { error: childErr } = await supabase.from('order_children').insert(rows);
+  let { error: childErr } = await supabase.from('order_children').insert(rows);
+  if (childErr && isMissingNameCards(childErr)) {
+    // schema.sql hasn't been re-run since name cards were added: keep the choice in the notes instead of losing the order.
+    const older = rows.map(({ name_card, label_subjects, ...row }) => ({
+      ...row,
+      stationery_addons: {
+        ...row.stationery_addons,
+        notes: [row.stationery_addons.notes, `Name cards: ${name_card}${label_subjects.length ? ` (${subjectSummary(label_subjects)})` : ''}`].filter(Boolean).join('\n'),
+      },
+    }));
+    ({ error: childErr } = await supabase.from('order_children').insert(older));
+  }
   if (childErr) throw childErr;
 
   onProgress?.('Saving your details for next time…');

@@ -186,6 +186,7 @@ export default function OrderWizard() {
               cover_notes: c.cover_notes ?? '',
               plastic_type: c.plastic_type,
               label_subject_mode: c.label_subject_mode,
+              name_card: c.name_card ?? 'plain',
               addons: c.stationery_addons?.items ?? [],
               addon_notes: c.stationery_addons?.notes ?? '',
             }),

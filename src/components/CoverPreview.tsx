@@ -1,5 +1,8 @@
 import { useId } from 'react';
 import type { CoverDesignId, PlasticTypeId } from '../config/siteConfig';
+import { classLine } from '../lib/labels';
+import { NameCard } from './namecards/NameCard';
+import { cardTheme } from './namecards/themes';
 
 export interface CoverPreviewProps {
   design: CoverDesignId;
@@ -10,6 +13,9 @@ export interface CoverPreviewProps {
   subject?: string;
   /** "blank" leaves the subject line empty for handwriting. */
   subjectMode?: 'preprint' | 'blank';
+  /** Name card template. Plain, or none, draws the simple label. */
+  nameCard?: string | null;
+  nameCardIndex?: number;
   plastic?: PlasticTypeId;
   /** Free text for the school design, e.g. "Maths - blue, Science - green". The first colour word tints the paper. */
   coverNotes?: string;
@@ -61,6 +67,8 @@ export function CoverPreview({
   classSection,
   subject = 'Mathematics',
   subjectMode = 'preprint',
+  nameCard,
+  nameCardIndex = 0,
   plastic = 'standard_clear',
   coverNotes,
   className,
@@ -221,7 +229,23 @@ export function CoverPreview({
         )}
 
         {/* the printed name label */}
-        <g>
+        {cardTheme(nameCard) && (
+          <>
+            <rect x={book.x + 22} y={label.y + 14} width={book.w - 36} height={((book.w - 36) * 4) / 9} rx="11" fill="#000" opacity="0.2" />
+            <NameCard
+              theme={nameCard}
+              i={nameCardIndex}
+              name={name}
+              className={classLine(grade, classSection)}
+              subject={subjectText}
+              x={book.x + 22}
+              y={label.y + 12}
+              width={book.w - 36}
+              height={((book.w - 36) * 4) / 9}
+            />
+          </>
+        )}
+        <g display={cardTheme(nameCard) ? 'none' : undefined}>
           <rect x={label.x} y={label.y + 2} width={label.w} height={label.h} rx={design === 'playful' ? 14 : 6} fill="#000" opacity="0.12" />
           <rect
             x={label.x}

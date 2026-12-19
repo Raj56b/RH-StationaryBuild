@@ -2,7 +2,9 @@ import { Banknote, FileImage, ListChecks, Pencil, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, ChoiceGroup, Detail } from '../../components/ui';
 import { siteConfig } from '../../config/siteConfig';
+import { cardThemeName } from '../../components/namecards/themes';
 import { shortDate } from '../../lib/format';
+import { countCards, subjectSummary } from '../../lib/labels';
 import type { StepProps } from './shared';
 
 function EditLink({ onClick, label }: { onClick: () => void; label: string }) {
@@ -91,6 +93,13 @@ export function StepReview({ draft, setDraft, goTo, setActiveChild, accountBox }
                     </span>
                   )}
                   {c.addons.length > 0 && <span>+ {c.addons.length} stationery extra{c.addons.length > 1 && 's'}</span>}
+                </span>
+              </Detail>
+              <Detail label="Name cards">
+                {cardThemeName(c.name_card)}
+                {c.label_subjects.length > 0 && `, ${countCards(c.label_subjects)} card${countCards(c.label_subjects) > 1 ? 's' : ''}`}
+                <span className="block text-ink-200">
+                  {c.label_subjects.length > 0 ? subjectSummary(c.label_subjects) : 'We’ll take the subjects from your book list.'}
                 </span>
               </Detail>
               <Detail label="Cover">
